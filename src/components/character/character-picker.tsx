@@ -7,19 +7,13 @@ import { Card } from "@/components/ui/card";
 import { useGrowthSummary } from "@/hooks/use-growth-summary";
 import { useProfile } from "@/hooks/use-profile";
 import {
-  BODY_TYPES,
   CHARACTERS,
   DEFAULT_BODY_TYPE,
-  type BodyType,
   type CharacterId,
 } from "@/lib/character/characters";
-import {
-  DEFAULT_GROWTH_PERIOD,
-  GROWTH_PERIODS,
-  type GrowthPeriod,
-} from "@/lib/domain/growth";
+import { DEFAULT_GROWTH_PERIOD } from "@/lib/domain/growth";
 import { toErrorMessage } from "@/lib/repositories/errors";
-import { RadioCards } from "@/components/ui/radio-cards";
+import { GrowthSettings } from "./growth-settings";
 import { GrowthStageList } from "./growth-stage-list";
 
 export function CharacterPicker() {
@@ -29,14 +23,10 @@ export function CharacterPicker() {
   const bodyType = profile?.bodyType ?? DEFAULT_BODY_TYPE;
   const period = profile?.growthPeriod ?? DEFAULT_GROWTH_PERIOD;
 
-  async function save(patch: {
-    characterId?: CharacterId;
-    bodyType?: BodyType;
-    growthPeriod?: GrowthPeriod;
-  }) {
+  async function selectCharacter(characterId: CharacterId) {
     setSaveError(null);
     try {
-      await updateProfile(patch);
+      await updateProfile({ characterId });
     } catch (cause) {
       setSaveError(toErrorMessage(cause));
     }
@@ -51,30 +41,11 @@ export function CharacterPicker() {
           {message}
         </p>
       )}
-      <Card className="space-y-6">
-        <RadioCards
-          legend="ゴリマッチョになるまでの日数"
-          description="習慣を達成した日がこの日数に達すると、最終段階になります。途中で変えても記録はそのままで、体型だけがすぐ変わります。"
-          options={GROWTH_PERIODS.map((days) => ({
-            value: days,
-            label: `${days}日`,
-          }))}
-          columns={4}
-          value={period}
-          disabled={!profile}
-          onChange={(value) => save({ growthPeriod: value })}
-        />
-        <RadioCards
-          legend="スタートの体型"
-          options={BODY_TYPES.map(({ id, name }) => ({
-            value: id,
-            label: name,
-          }))}
-          value={bodyType}
-          disabled={!profile}
-          onChange={(value) => save({ bodyType: value })}
-        />
-      </Card>
+      {profile && (
+        <Card>
+          <GrowthSettings profile={profile} />
+        </Card>
+      )}
       {CHARACTERS.map(({ id, name, description }) => {
         const isSelected = profile?.characterId === id;
         return (
@@ -94,7 +65,7 @@ export function CharacterPicker() {
                   variant="secondary"
                   disabled={!profile}
                   aria-label={`${name}にする`}
-                  onClick={() => save({ characterId: id })}
+                  onClick={() => selectCharacter(id)}
                 >
                   この子にする
                 </Button>

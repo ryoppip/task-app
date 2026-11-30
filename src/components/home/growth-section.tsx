@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { Character } from "@/components/character/character";
+import { GrowthSettings } from "@/components/character/growth-settings";
 import { GrowthStageList } from "@/components/character/growth-stage-list";
 import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useGrowthSummary, type GrowthSummary } from "@/hooks/use-growth-summary";
 import { useProfile } from "@/hooks/use-profile";
-import type { BodyType, CharacterId } from "@/lib/character/characters";
+import type { Profile } from "@/lib/domain/types";
 import { toErrorMessage } from "@/lib/repositories/errors";
 
 export function GrowthSection() {
@@ -18,11 +19,7 @@ export function GrowthSection() {
   return (
     <Card>
       {summary && profile ? (
-        <GrowthContent
-          summary={summary}
-          characterId={profile.characterId}
-          bodyType={profile.bodyType}
-        />
+        <GrowthContent summary={summary} profile={profile} />
       ) : error ? (
         <p role="alert" className="text-sm text-danger">
           {toErrorMessage(error)}
@@ -38,16 +35,12 @@ export function GrowthSection() {
 
 interface GrowthContentProps {
   summary: GrowthSummary;
-  characterId: CharacterId;
-  bodyType: BodyType;
+  profile: Profile;
 }
 
-function GrowthContent({
-  summary,
-  characterId,
-  bodyType,
-}: GrowthContentProps) {
+function GrowthContent({ summary, profile }: GrowthContentProps) {
   const { growth, level, totalXp, todayXp } = summary;
+  const { characterId, bodyType } = profile;
 
   return (
     <>
@@ -125,7 +118,11 @@ function GrowthContent({
         </div>
       </div>
 
-      <details className="mt-6 border-t border-line pt-4">
+      <div className="mt-6 border-t border-line pt-5">
+        <GrowthSettings profile={profile} />
+      </div>
+
+      <details className="mt-4">
         <summary className="rounded-control py-2 text-sm font-medium">
           成長の段階を見る
         </summary>
