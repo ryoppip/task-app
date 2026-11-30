@@ -1,4 +1,5 @@
 import type { BodyType, CharacterId } from "@/lib/character/characters";
+import type { GrowthPeriod } from "@/lib/domain/growth";
 import type { DateKey, Weekday } from "@/lib/date/date-key";
 
 /** ISO 8601 の日時文字列 */
@@ -32,6 +33,8 @@ export interface Profile extends Entity {
   displayName: string;
   characterId: CharacterId;
   bodyType: BodyType;
+  /** ゴリマッチョになるまでの日数 */
+  growthPeriod: GrowthPeriod;
 }
 
 export interface Habit extends Entity {

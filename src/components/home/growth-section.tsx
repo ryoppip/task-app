@@ -132,6 +132,7 @@ function GrowthContent({
         <GrowthStageList
           characterId={characterId}
           bodyType={bodyType}
+          period={growth.period}
           currentStage={growth.current.stage}
         />
       </details>

@@ -38,7 +38,7 @@ Next.js は学習データと仕様が異なる場合がある。詳細は @AGEN
 - 日付は Asia/Tokyo 基準の `YYYY-MM-DD`。`src/lib/date/date-key.ts` の関数を使い、`Date` の日付計算を直接書かない
 - 色は `src/app/globals.css`(キャラクターの配色は `src/app/characters.css`)のトークンだけを使う(Tailwind の既定パレットは無効)。文字とボタンの緑は `primary-strong`、図形は `primary`
 - 累計 XP は `xpTransactions` の合計を正とする。達成・取消は必ず `repositories.achievements` を通す
-- キャラクターの体型は、習慣を1つ以上達成した日の累計で決まる(0日→90日で連続的に変化、30・60・90日が段階の節目)。判定は `src/lib/domain/growth.ts`、体型の描画は `src/lib/character/figure.ts` にまとめる
+- キャラクターの体型は、習慣を1つ以上達成した日の累計で決まる(0日から、ユーザーが選んだ期間(30・60・90・180日、初期値90日)で連続的に変化し、期間の3分の1ごとが段階の節目)。判定は `src/lib/domain/growth.ts`、体型の描画は `src/lib/character/figure.ts` にまとめる
 - キャラクターは万人受けするかわいいオリジナルの動物(大きなもち型の頭、低い位置の顔、短い手足)で、既存作品のキャラクターに似せない。追加するときは `src/lib/character/characters.ts`、`characters.css`、`src/components/character/` の頭の部品と `PARTS` に足す。体の骨格は全キャラクター共通で、スタートの体型は `slim` と `chubby` の2種類
 - `public/character/<キャラクターID>/<slim|chubby>/stage-1.png`〜`stage-4.png` を置くと、その段階は SVG より優先される(要再ビルド)
 - ゲーム要素を増やしすぎず、「必ず習慣になる」と保証する文言は使わない

@@ -3,6 +3,15 @@ import type { HabitLog } from "./types";
 
 export type GrowthStage = 1 | 2 | 3 | 4;
 
+/** ゴリマッチョになるまでの日数の選択肢 */
+export const GROWTH_PERIODS = [30, 60, 90, 180] as const;
+export type GrowthPeriod = (typeof GROWTH_PERIODS)[number];
+export const DEFAULT_GROWTH_PERIOD: GrowthPeriod = 90;
+
+export function isGrowthPeriod(value: unknown): value is GrowthPeriod {
+  return GROWTH_PERIODS.some((period) => period === value);
+}
+
 export interface GrowthStageInfo {
   stage: GrowthStage;
   /** スタートの体型ごとの段階名 */
@@ -11,30 +20,31 @@ export interface GrowthStageInfo {
   minDays: number;
 }
 
-const FIRST_STAGE: GrowthStageInfo = {
-  stage: 1,
-  labels: { slim: "ガリガリ", chubby: "ぽってり" },
-  minDays: 0,
-};
-const FINAL_STAGE: GrowthStageInfo = {
-  stage: 4,
-  labels: { slim: "ゴリマッチョ", chubby: "ゴリマッチョ" },
-  minDays: 90,
-};
-
-export const GROWTH_STAGES: readonly GrowthStageInfo[] = [
-  FIRST_STAGE,
+/** 各段階の名前と、期間のうちどこから始まるか(0〜1) */
+const STAGE_DEFINITIONS: readonly (Omit<GrowthStageInfo, "minDays"> & {
+  ratio: number;
+})[] = [
+  { stage: 1, labels: { slim: "ガリガリ", chubby: "ぽってり" }, ratio: 0 },
+  { stage: 2, labels: { slim: "細マッチョ", chubby: "がっちり" }, ratio: 1 / 3 },
+  { stage: 3, labels: { slim: "マッチョ", chubby: "マッチョ" }, ratio: 2 / 3 },
   {
-    stage: 2,
-    labels: { slim: "細マッチョ", chubby: "がっちり" },
-    minDays: 30,
+    stage: 4,
+    labels: { slim: "ゴリマッチョ", chubby: "ゴリマッチョ" },
+    ratio: 1,
   },
-  { stage: 3, labels: { slim: "マッチョ", chubby: "マッチョ" }, minDays: 60 },
-  FINAL_STAGE,
 ];
+
+/** 期間を3等分した節目で、4つの段階を作る */
+export function getGrowthStages(period: GrowthPeriod): GrowthStageInfo[] {
+  return STAGE_DEFINITIONS.map(({ ratio, ...stage }) => ({
+    ...stage,
+    minDays: Math.round(period * ratio),
+  }));
+}
 
 export interface Growth {
   achievedDays: number;
+  period: GrowthPeriod;
   current: GrowthStageInfo;
   /** 最終段階なら null */
   next: GrowthStageInfo | null;
@@ -50,26 +60,32 @@ export function countAchievedDays(logs: Pick<HabitLog, "logDate">[]): number {
   return new Set(logs.map((log) => log.logDate)).size;
 }
 
-export function toBodyProgress(achievedDays: number): number {
-  return Math.min(1, Math.max(0, achievedDays / FINAL_STAGE.minDays));
+export function toBodyProgress(
+  achievedDays: number,
+  period: GrowthPeriod,
+): number {
+  return Math.min(1, Math.max(0, achievedDays / period));
 }
 
-/** 成長段階の判定。基準を変えるときはこの関数と GROWTH_STAGES だけを直す */
-export function getGrowth(achievedDays: number): Growth {
+/** 成長段階の判定。基準を変えるときは、この関数と STAGE_DEFINITIONS だけを直す */
+export function getGrowth(achievedDays: number, period: GrowthPeriod): Growth {
+  const stages = getGrowthStages(period);
+  const first = stages[0];
+  if (!first) throw new Error("成長段階が定義されていません");
+
   const current =
-    GROWTH_STAGES.findLast((stage) => achievedDays >= stage.minDays) ??
-    FIRST_STAGE;
-  const next =
-    GROWTH_STAGES.find((stage) => achievedDays < stage.minDays) ?? null;
+    stages.findLast((stage) => achievedDays >= stage.minDays) ?? first;
+  const next = stages.find((stage) => achievedDays < stage.minDays) ?? null;
 
   return {
     achievedDays,
+    period,
     current,
     next,
     daysToNext: next ? next.minDays - achievedDays : 0,
     stageProgress: next
       ? (achievedDays - current.minDays) / (next.minDays - current.minDays)
       : 1,
-    bodyProgress: toBodyProgress(achievedDays),
+    bodyProgress: toBodyProgress(achievedDays, period),
   };
 }

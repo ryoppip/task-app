@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import {
   countAchievedDays,
+  DEFAULT_GROWTH_PERIOD,
   getGrowth,
   type Growth,
 } from "@/lib/domain/growth";
@@ -10,7 +11,11 @@ import {
   sumXpOn,
   type LevelProgress,
 } from "@/lib/domain/xp";
-import { habitLogsQuery, xpTransactionsQuery } from "@/lib/query/queries";
+import {
+  habitLogsQuery,
+  profileQuery,
+  xpTransactionsQuery,
+} from "@/lib/query/queries";
 import { useRepositoryQuery } from "./use-repository";
 import { useToday } from "./use-today";
 
@@ -23,19 +28,26 @@ export interface GrowthSummary {
 
 export function useGrowthSummary() {
   const today = useToday();
+  const profile = useRepositoryQuery(profileQuery);
   const logs = useRepositoryQuery(habitLogsQuery);
   const transactions = useRepositoryQuery(xpTransactionsQuery);
+  const period = profile.data?.growthPeriod ?? DEFAULT_GROWTH_PERIOD;
 
   const summary = useMemo<GrowthSummary | null>(() => {
-    if (!today || !logs.data || !transactions.data) return null;
+    if (!today || !profile.data || !logs.data || !transactions.data) {
+      return null;
+    }
     const totalXp = sumXp(transactions.data);
     return {
-      growth: getGrowth(countAchievedDays(logs.data)),
+      growth: getGrowth(countAchievedDays(logs.data), period),
       level: getLevelProgress(totalXp),
       totalXp,
       todayXp: sumXpOn(transactions.data, today),
     };
-  }, [today, logs.data, transactions.data]);
+  }, [today, profile.data, period, logs.data, transactions.data]);
 
-  return { summary, error: logs.error ?? transactions.error };
+  return {
+    summary,
+    error: profile.error ?? logs.error ?? transactions.error,
+  };
 }

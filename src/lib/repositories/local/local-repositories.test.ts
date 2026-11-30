@@ -57,22 +57,28 @@ describe("保存", () => {
 
   it("選んだキャラクターと体型が残る", async () => {
     expect((await repos.profile.get()).characterId).toBe("shimaenaga");
-    await repos.profile.update({ characterId: "kiwi", bodyType: "chubby" });
+    await repos.profile.update({
+      characterId: "kiwi",
+      bodyType: "chubby",
+      growthPeriod: 180,
+    });
     repos = open();
     expect(await repos.profile.get()).toMatchObject({
       characterId: "kiwi",
       bodyType: "chubby",
+      growthPeriod: 180,
     });
   });
 
-  it.each([undefined, "unknown"])(
-    "キャラクターと体型が %s の古いデータは、初期値になる",
+  it.each([undefined, "unknown", 45])(
+    "キャラクター・体型・期間が %s の古いデータは、初期値になる",
     async (value) => {
       const profile = {
         id: "a",
         displayName: "旧データ",
         characterId: value,
         bodyType: value,
+        growthPeriod: value,
       };
       data.set(
         LOCAL_STORAGE_KEY,
@@ -82,6 +88,7 @@ describe("保存", () => {
         displayName: "旧データ",
         characterId: "shimaenaga",
         bodyType: "slim",
+        growthPeriod: 90,
       });
     },
   );

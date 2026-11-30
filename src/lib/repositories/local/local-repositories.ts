@@ -2,6 +2,7 @@ import {
   DEFAULT_BODY_TYPE,
   DEFAULT_CHARACTER_ID,
 } from "@/lib/character/characters";
+import { DEFAULT_GROWTH_PERIOD } from "@/lib/domain/growth";
 import { isDateKey, toDateKey, type DateKey } from "@/lib/date/date-key";
 import type {
   Challenge,
@@ -104,6 +105,7 @@ export function createLocalRepositories({
       displayName: "",
       characterId: DEFAULT_CHARACTER_ID,
       bodyType: DEFAULT_BODY_TYPE,
+      growthPeriod: DEFAULT_GROWTH_PERIOD,
     };
     return state.profile;
   }

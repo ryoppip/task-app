@@ -4,6 +4,10 @@ import {
   isBodyType,
   isCharacterId,
 } from "@/lib/character/characters";
+import {
+  DEFAULT_GROWTH_PERIOD,
+  isGrowthPeriod,
+} from "@/lib/domain/growth";
 import type {
   Challenge,
   DailyReview,
@@ -67,15 +71,18 @@ function parseState(raw: string): LocalDatabaseState {
     if (!valid) throw new Error(`${key} の形式が不正です`);
   }
   const merged: LocalDatabaseState = { ...state, ...stored };
-  // 選択機能の導入前に保存されたデータには、キャラクターや体型がない
+  // 設定の導入前に保存されたデータには、キャラクター・体型・期間がない
   if (merged.profile) {
-    const { characterId, bodyType } = merged.profile;
+    const { characterId, bodyType, growthPeriod } = merged.profile;
     merged.profile = {
       ...merged.profile,
       characterId: isCharacterId(characterId)
         ? characterId
         : DEFAULT_CHARACTER_ID,
       bodyType: isBodyType(bodyType) ? bodyType : DEFAULT_BODY_TYPE,
+      growthPeriod: isGrowthPeriod(growthPeriod)
+        ? growthPeriod
+        : DEFAULT_GROWTH_PERIOD,
     };
   }
   return merged;

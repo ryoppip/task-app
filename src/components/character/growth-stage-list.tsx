@@ -3,8 +3,9 @@ import type { BodyType, CharacterId } from "@/lib/character/characters";
 import { FIGURE_HEIGHT, FIGURE_WIDTH } from "@/lib/character/figure";
 import { getCharacterImage } from "@/lib/character/images";
 import {
-  GROWTH_STAGES,
+  getGrowthStages,
   toBodyProgress,
+  type GrowthPeriod,
   type GrowthStage,
 } from "@/lib/domain/growth";
 import { CharacterFigure } from "./character-figure";
@@ -14,6 +15,7 @@ const FIGURE_CLASS = "mx-auto h-36 w-auto max-w-full object-contain sm:h-44";
 interface GrowthStageListProps {
   characterId: CharacterId;
   bodyType: BodyType;
+  period: GrowthPeriod;
   currentStage: GrowthStage | null;
 }
 
@@ -21,11 +23,12 @@ interface GrowthStageListProps {
 export function GrowthStageList({
   characterId,
   bodyType,
+  period,
   currentStage,
 }: GrowthStageListProps) {
   return (
     <ol className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {GROWTH_STAGES.map(({ stage, labels, minDays }) => {
+      {getGrowthStages(period).map(({ stage, labels, minDays }) => {
         const isCurrent = stage === currentStage;
         const image = getCharacterImage(characterId, bodyType, stage);
         return (
@@ -48,7 +51,7 @@ export function GrowthStageList({
               <CharacterFigure
                 characterId={characterId}
                 bodyType={bodyType}
-                bodyProgress={toBodyProgress(minDays)}
+                bodyProgress={toBodyProgress(minDays, period)}
                 className={FIGURE_CLASS}
               />
             )}
