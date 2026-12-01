@@ -1,4 +1,3 @@
-import { EmptySection } from "@/components/home/empty-section";
 import { GoalCharacters } from "@/components/home/goal-characters";
 import { LevelSection } from "@/components/home/level-section";
 import { TodayHabits } from "@/components/home/today-habits";
@@ -19,11 +18,6 @@ export default function HomePage() {
           <div className="space-y-5">
             <LevelSection />
             <WeekProgressSection />
-            <EmptySection
-              title="チャレンジ"
-              message="進行中のチャレンジはありません。"
-              note="30日・60日・90日のチャレンジを STEP 4 で追加します。"
-            />
           </div>
         </div>
       </div>

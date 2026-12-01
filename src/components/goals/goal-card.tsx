@@ -1,19 +1,19 @@
 "use client";
 
-import { CalendarDays, Flag, Pencil, Plus, Trash2 } from "lucide-react";
+import { Flag, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { HabitCard } from "@/components/habits/habit-card";
 import { HabitPresets } from "@/components/habits/habit-presets";
 import { Button } from "@/components/ui/button";
-import { ProgressBar } from "@/components/ui/progress-bar";
-import { startOfWeek, toDateKey, type DateKey } from "@/lib/date/date-key";
+import type { DateKey } from "@/lib/date/date-key";
 import { formatDateLabel } from "@/lib/date/format";
-import { dueLabel, getGoalGrowth, goalDayLabel } from "@/lib/domain/goal";
+import { getChallengeProgress, getOpenPause } from "@/lib/domain/challenge";
+import { getGoalGrowth } from "@/lib/domain/goal";
+import { ChallengeStats, ChallengeStatusBadge } from "./challenge-stats";
 import { getCharacterName } from "@/lib/character/characters";
 import { Character } from "@/components/character/character";
 import { GrowthStageList } from "@/components/character/growth-stage-list";
 import { GrowthInfo } from "./growth-info";
 import { HABIT_PRESETS, type HabitInput } from "@/lib/domain/habit";
-import { getWeekProgress } from "@/lib/domain/schedule";
 import type { Goal, Habit, HabitLog } from "@/lib/domain/types";
 
 interface GoalCardProps {
@@ -33,6 +33,10 @@ interface GoalCardProps {
   onEdit: (goal: Goal) => void;
   onArchive: (goal: Goal) => void;
   onDelete: (goal: Goal) => void;
+  onPause: (goal: Goal) => void;
+  onResume: (goal: Goal) => void;
+  /** 一時停止・再開の処理中 */
+  isPausing: boolean;
 }
 
 const TEXT_BUTTON =
@@ -53,14 +57,12 @@ export function GoalCard({
   onEdit,
   onArchive,
   onDelete,
+  onPause,
+  onResume,
+  isPausing,
 }: GoalCardProps) {
-  const week = getWeekProgress(allHabits, logs, startOfWeek(today));
-  const due = dueLabel(goal.dueDate, today);
-  const day = goalDayLabel(
-    toDateKey(new Date(goal.createdAt)),
-    goal.dueDate,
-    today,
-  );
+  const progress = getChallengeProgress(goal, allHabits, logs, today);
+  const openPause = getOpenPause(goal.pauses);
   const headingId = `goal-${goal.id}`;
   const growth = getGoalGrowth(goal, allHabits, logs);
 
@@ -71,7 +73,10 @@ export function GoalCard({
     >
       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-primary-strong">目標</p>
+          <p className="flex items-center gap-2 text-xs font-semibold text-primary-strong">
+            目標
+            <ChallengeStatusBadge status={progress.status} />
+          </p>
           <h2 id={headingId} className="text-xl font-bold break-words">
             {goal.name}
           </h2>
@@ -82,6 +87,30 @@ export function GoalCard({
           )}
         </div>
         <div className="-ml-3 flex flex-wrap gap-1 sm:-mr-2 sm:ml-0 sm:shrink-0">
+          {progress.status === "active" && (
+            <button
+              type="button"
+              aria-label={`目標「${goal.name}」を一時停止`}
+              disabled={isPausing}
+              onClick={() => onPause(goal)}
+              className={TEXT_BUTTON}
+            >
+              <Pause aria-hidden className="size-4" />
+              一時停止
+            </button>
+          )}
+          {openPause && (
+            <button
+              type="button"
+              aria-label={`目標「${goal.name}」を再開`}
+              disabled={isPausing}
+              onClick={() => onResume(goal)}
+              className={TEXT_BUTTON}
+            >
+              <Play aria-hidden className="size-4" />
+              再開
+            </button>
+          )}
           <button
             type="button"
             aria-label={`目標「${goal.name}」を編集`}
@@ -112,33 +141,19 @@ export function GoalCard({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-        {goal.dueDate && due && (
-          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <CalendarDays aria-hidden className="size-4 text-muted" />
-            <span className="whitespace-nowrap text-muted">期限 {formatDateLabel(goal.dueDate)}</span>
-            <b className={`whitespace-nowrap ${goal.dueDate < today ? "text-danger" : ""}`}>{due}</b>
-            {day && <span className="whitespace-nowrap text-muted">({day})</span>}
-          </p>
-        )}
-        {week.rate !== null && (
-          <p>
-            <span className="text-muted">今週</span>{" "}
-            <b>{week.achieved}</b> / {week.planned}回
-            <span className="ml-1 text-muted">
-              ({Math.round(week.rate * 100)}%)
-            </span>
-          </p>
-        )}
-      </div>
-      {week.rate !== null && (
-        <div className="mt-2">
-          <ProgressBar
-            value={week.rate}
-            label={`目標「${goal.name}」の今週の達成率`}
-          />
-        </div>
+      {openPause && (
+        <p role="status" className="mt-3 rounded-control bg-line px-3 py-2 text-sm">
+          {formatDateLabel(openPause.startDate)}から一時停止しています。停止中の日は予定に含めません。記録した習慣と XP はそのまま残ります。
+        </p>
       )}
+      {progress.status === "completed" && (
+        <p role="status" className="mt-3 rounded-control bg-secondary px-3 py-2 text-sm">
+          期間が終わりました。おつかれさまでした。「終える」でチャレンジの履歴に移せます。
+        </p>
+      )}
+      <div className="mt-4">
+        <ChallengeStats progress={progress} goalName={goal.name} />
+      </div>
 
       <div className="mt-4 rounded-control bg-background p-3 sm:p-4">
         <div className="grid grid-cols-[6.5rem_1fr] items-center gap-3 sm:grid-cols-[8rem_1fr] sm:gap-5">

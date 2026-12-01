@@ -22,7 +22,10 @@ import {
 } from "./growth";
 import type { Goal, Habit, HabitLog } from "./types";
 
-export type GoalInput = Omit<CreateInput<Goal>, "archivedAt" | "deletedAt">;
+export type GoalInput = Omit<
+  CreateInput<Goal>,
+  "archivedAt" | "deletedAt" | "pauses"
+>;
 
 /**
  * 目標の導入前に作った習慣を、移行のために入れておく目標の ID。
@@ -37,6 +40,7 @@ export const GOAL_REASON_MAX_LENGTH = 200;
 export interface GoalDraft {
   name: string;
   reason: string;
+  startDate: string;
   dueDate: string;
   characterId: CharacterId;
   bodyType: BodyType;
@@ -44,7 +48,7 @@ export interface GoalDraft {
 }
 
 export type GoalDraftErrors = Partial<
-  Record<"name" | "reason" | "dueDate", string>
+  Record<"name" | "reason" | "startDate" | "dueDate", string>
 >;
 
 export type GoalDraftResult =
@@ -52,11 +56,13 @@ export type GoalDraftResult =
   | { ok: false; errors: GoalDraftErrors };
 
 export function createEmptyGoalDraft(
+  startDate: DateKey,
   characterId: CharacterId = DEFAULT_CHARACTER_ID,
 ): GoalDraft {
   return {
     name: "",
     reason: "",
+    startDate,
     dueDate: "",
     characterId,
     bodyType: DEFAULT_BODY_TYPE,
@@ -68,6 +74,7 @@ export function toGoalDraft(goal: GoalInput): GoalDraft {
   return {
     name: goal.name,
     reason: goal.reason,
+    startDate: goal.startDate,
     dueDate: goal.dueDate ?? "",
     characterId: goal.characterId,
     bodyType: goal.bodyType,
@@ -128,12 +135,17 @@ export function validateGoalDraft(
     errors.reason = `理由は${GOAL_REASON_MAX_LENGTH}文字以内で入力してください。`;
   }
 
+  const startDate = draft.startDate;
+  if (!isDateKey(startDate)) errors.startDate = "日付を正しく入力してください。";
+
   let dueDate: DateKey | null = null;
   if (draft.dueDate !== "") {
     if (!isDateKey(draft.dueDate)) {
       errors.dueDate = "日付を正しく入力してください。";
     } else if (draft.dueDate < today && draft.dueDate !== allowedDueDate) {
       errors.dueDate = "期限は今日以降の日付にしてください。";
+    } else if (!errors.startDate && draft.dueDate < startDate) {
+      errors.dueDate = "期限は開始日以降の日付にしてください。";
     } else {
       dueDate = draft.dueDate;
     }
@@ -143,7 +155,15 @@ export function validateGoalDraft(
   const { characterId, bodyType, growthPeriod } = draft;
   return {
     ok: true,
-    value: { name, reason, dueDate, characterId, bodyType, growthPeriod },
+    value: {
+      name,
+      reason,
+      startDate,
+      dueDate,
+      characterId,
+      bodyType,
+      growthPeriod,
+    },
   };
 }
 
@@ -163,26 +183,6 @@ export function matchGoalPeriod(
   if (dueDate === null) return null;
   const days = diffDays(startDate, dueDate) + 1;
   return GOAL_PERIODS.find((period) => period === days) ?? null;
-}
-
-/** 期限までの残り日数の表示(今日を含む)。期限がなければ null */
-export function dueLabel(dueDate: DateKey | null, today: DateKey): string | null {
-  if (dueDate === null) return null;
-  const days = diffDays(today, dueDate) + 1;
-  if (days > 1) return `残り${days}日`;
-  if (days === 1) return "今日が期限";
-  return `期限を${1 - days}日過ぎています`;
-}
-
-/** 期間の何日目か(例: 「12日目 / 30日」)。期限がない・期限を過ぎたなら null */
-export function goalDayLabel(
-  startDate: DateKey,
-  dueDate: DateKey | null,
-  today: DateKey,
-): string | null {
-  if (dueDate === null || today > dueDate || today < startDate) return null;
-  const total = diffDays(startDate, dueDate) + 1;
-  return `${diffDays(startDate, today) + 1}日目 / ${total}日`;
 }
 
 /** 目標を決めるときの例。理由も添えて、そのまま入力欄に入れられる */

@@ -59,7 +59,31 @@ export function useGoals() {
     [repositories, queryStore],
   );
 
+  const pauseGoal = useCallback(
+    async (id: string) => {
+      try {
+        await repositories.goals.pause(id);
+      } finally {
+        await queryStore.invalidate([goalsQuery]);
+      }
+    },
+    [repositories, queryStore],
+  );
+
+  const resumeGoal = useCallback(
+    async (id: string) => {
+      try {
+        await repositories.goals.resume(id);
+      } finally {
+        await queryStore.invalidate([goalsQuery]);
+      }
+    },
+    [repositories, queryStore],
+  );
+
   return {
+    pauseGoal,
+    resumeGoal,
     removeGoal,
     goals: active,
     archivedGoals: archived,

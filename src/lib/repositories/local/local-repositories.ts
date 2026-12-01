@@ -5,9 +5,9 @@ import {
 import { DEFAULT_GROWTH_PERIOD } from "@/lib/domain/growth";
 import { isDateKey, toDateKey, type DateKey } from "@/lib/date/date-key";
 import type {
-  Challenge,
   Entity,
   Goal,
+  GoalPause,
   Habit,
   HabitLog,
   Profile,
@@ -30,9 +30,17 @@ interface LocalRepositoryOptions {
 
 interface CrudCollections {
   habits: Habit;
-  challenges: Challenge;
   goals: Goal;
   tasks: Task;
+}
+
+/** 停止中の期間を resumeDate で閉じる。同じ日に停止・再開した期間は消す */
+function closePauses(pauses: GoalPause[], resumeDate: DateKey): GoalPause[] {
+  return pauses
+    .map((pause) =>
+      pause.resumeDate === null ? { ...pause, resumeDate } : pause,
+    )
+    .filter((pause) => pause.resumeDate !== pause.startDate);
 }
 
 /** 習慣を入れられる(取り組み中の)目標か確かめる */
@@ -140,6 +148,8 @@ export function createLocalRepositories({
     const current = state.goals.find((goal) => goal.id === id);
     const goal = patchEntity(state.goals, id, {
       archivedAt: current?.archivedAt ?? now,
+      // 停止中に終えたら、終えた日で停止も閉じる
+      pauses: closePauses(current?.pauses ?? [], toDateKey(new Date(now))),
       ...patch,
     });
     for (const habit of state.habits) {
@@ -263,11 +273,42 @@ export function createLocalRepositories({
       },
     },
 
-    challenges: createCrud("challenges"),
     goals: {
       list: () => goals.list(),
       create: (input) =>
-        goals.create({ ...input, archivedAt: null, deletedAt: null }),
+        goals.create({
+          ...input,
+          pauses: [],
+          archivedAt: null,
+          deletedAt: null,
+        }),
+      async pause(id) {
+        return db.write((state) => {
+          const goal = state.goals.find((item) => item.id === id);
+          if (!goal) throw notFound();
+          if (goal.archivedAt !== null) {
+            throw new RepositoryError("invalid_input", "終えた目標は一時停止できません。");
+          }
+          if (goal.pauses.some((pause) => pause.resumeDate === null)) {
+            throw new RepositoryError("invalid_input", "すでに一時停止しています。");
+          }
+          return patchEntity(state.goals, id, {
+            pauses: [...goal.pauses, { startDate: toDateKey(now()), resumeDate: null }],
+          });
+        });
+      },
+      async resume(id) {
+        return db.write((state) => {
+          const goal = state.goals.find((item) => item.id === id);
+          if (!goal) throw notFound();
+          if (!goal.pauses.some((pause) => pause.resumeDate === null)) {
+            throw new RepositoryError("invalid_input", "一時停止していません。");
+          }
+          return patchEntity(state.goals, id, {
+            pauses: closePauses(goal.pauses, toDateKey(now())),
+          });
+        });
+      },
       update: (id, patch) => goals.update(id, patch),
       async archive(id) {
         return db.write((state) => endGoal(state, id, {}));

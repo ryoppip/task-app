@@ -11,7 +11,6 @@ import {
 import { matchGoalPeriod, UNSORTED_GOAL_ID } from "@/lib/domain/goal";
 import { toDateKey } from "@/lib/date/date-key";
 import type {
-  Challenge,
   DailyReview,
   Goal,
   Habit,
@@ -31,7 +30,6 @@ export interface LocalDatabaseState {
   habits: Habit[];
   habitLogs: HabitLog[];
   xpTransactions: XpTransaction[];
-  challenges: Challenge[];
   goals: Goal[];
   tasks: Task[];
   dailyReviews: DailyReview[];
@@ -45,7 +43,6 @@ function createEmptyState(): LocalDatabaseState {
     habits: [],
     habitLogs: [],
     xpTransactions: [],
-    challenges: [],
     goals: [],
     tasks: [],
     dailyReviews: [],
@@ -107,10 +104,11 @@ type GoalCharacter = Pick<Goal, "characterId" | "bodyType" | "growthPeriod">;
  */
 function normalizeGoal(goal: Goal, defaults: GoalCharacter): Goal {
   const dueDate = typeof goal.dueDate === "string" ? goal.dueDate : null;
-  const periodFromDue = matchGoalPeriod(
-    toDateKey(new Date(goal.createdAt)),
-    dueDate,
-  );
+  const startDate =
+    typeof goal.startDate === "string"
+      ? goal.startDate
+      : toDateKey(new Date(goal.createdAt));
+  const periodFromDue = matchGoalPeriod(startDate, dueDate);
   const legacy: Partial<Record<string, unknown>> = { ...goal };
   const reason = typeof goal.reason === "string" ? goal.reason : legacy.description;
   return {
@@ -119,7 +117,9 @@ function normalizeGoal(goal: Goal, defaults: GoalCharacter): Goal {
     updatedAt: goal.updatedAt,
     name: goal.name,
     reason: typeof reason === "string" ? reason : "",
+    startDate,
     dueDate,
+    pauses: Array.isArray(goal.pauses) ? goal.pauses : [],
     characterId: isCharacterId(goal.characterId)
       ? goal.characterId
       : defaults.characterId,
@@ -150,7 +150,9 @@ function assignUnsortedHabits(state: LocalDatabaseState): void {
       updatedAt: createdAt,
       name: "これまでの習慣",
       reason: "",
+      startDate: toDateKey(new Date(createdAt)),
       dueDate: null,
+      pauses: [],
       characterId: DEFAULT_CHARACTER_ID,
       bodyType: DEFAULT_BODY_TYPE,
       growthPeriod: DEFAULT_GROWTH_PERIOD,

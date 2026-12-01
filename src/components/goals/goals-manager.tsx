@@ -43,6 +43,8 @@ export function GoalsManager() {
   const achievement = useAchievementToggle();
   const [dialog, setDialog] = useState<DialogState>({ type: "closed" });
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [isPausing, setIsPausing] = useState(false);
+  const [pauseError, setPauseError] = useState<string | null>(null);
   const close = () => setDialog({ type: "closed" });
 
   const { goals, archivedGoals } = goalsState;
@@ -81,6 +83,18 @@ export function GoalsManager() {
   const logCount = (habitIds: string[]) =>
     logs.filter((log) => habitIds.includes(log.habitId)).length;
 
+  async function runPause(action: () => Promise<void>) {
+    setIsPausing(true);
+    setPauseError(null);
+    try {
+      await action();
+    } catch (cause) {
+      setPauseError(toErrorMessage(cause));
+    } finally {
+      setIsPausing(false);
+    }
+  }
+
   function openConfirm(state: DialogState) {
     setConfirmError(null);
     setDialog(state);
@@ -112,6 +126,12 @@ export function GoalsManager() {
             目標を追加
           </Button>
         </div>
+      )}
+
+      {pauseError && (
+        <p role="alert" className="text-sm text-danger">
+          {pauseError}
+        </p>
       )}
 
       {achievement.error && (
@@ -158,6 +178,9 @@ export function GoalsManager() {
             onDelete={(target) =>
               openConfirm({ type: "deleteGoal", goal: target })
             }
+            onPause={(target) => void runPause(() => goalsState.pauseGoal(target.id))}
+            onResume={(target) => void runPause(() => goalsState.resumeGoal(target.id))}
+            isPausing={isPausing}
           />
         ))
       )}
@@ -247,11 +270,6 @@ export function GoalsManager() {
             initial={goalDialog.type === "editGoal" ? goalDialog.goal : null}
             today={today}
             newCharacterId={pickNewCharacter(goals)}
-            startDate={
-              goalDialog.type === "editGoal"
-                ? toDateKey(new Date(goalDialog.goal.createdAt))
-                : today
-            }
             submitLabel={goalDialog.type === "editGoal" ? "保存" : "決める"}
             onCancel={close}
             onSubmit={async (input) => {
@@ -342,7 +360,7 @@ export function GoalsManager() {
               habits.some((habit) => habit.goalId === dialog.goal.id)
                 ? "この目標の習慣も一覧から外れます。"
                 : ""
-            }これまでの記録と獲得した XP、キャラクターの成長はそのまま残ります。`}
+            }これまでの記録と獲得した XP、キャラクターの成長はそのまま残り、「チャレンジ」の履歴で振り返れます。`}
             error={confirmError}
             confirmLabel="終える"
             onCancel={close}

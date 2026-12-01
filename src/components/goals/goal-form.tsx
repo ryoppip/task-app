@@ -11,7 +11,7 @@ import {
   type GrowthPeriod,
 } from "@/lib/domain/growth";
 import { CharacterChooser } from "./character-chooser";
-import type { DateKey } from "@/lib/date/date-key";
+import { isDateKey, type DateKey } from "@/lib/date/date-key";
 import { formatDateLabel } from "@/lib/date/format";
 import {
   createEmptyGoalDraft,
@@ -32,8 +32,6 @@ import { toErrorMessage } from "@/lib/repositories/errors";
 interface GoalFormProps {
   initial: GoalInput | null;
   today: DateKey;
-  /** 期間の1日目。新しい目標なら今日、編集なら目標を作った日 */
-  startDate: DateKey;
   /** 新しい目標で最初に選んでおくキャラクター */
   newCharacterId: CharacterId;
   submitLabel: string;
@@ -56,7 +54,6 @@ const CHIP_CLASS =
 export function GoalForm({
   initial,
   today,
-  startDate,
   newCharacterId,
   submitLabel,
   onSubmit,
@@ -67,15 +64,15 @@ export function GoalForm({
     initial
       ? toGoalDraft(initial)
       : {
-          ...createEmptyGoalDraft(newCharacterId),
-          dueDate: dueDateForPeriod(startDate, 30),
+          ...createEmptyGoalDraft(today, newCharacterId),
+          dueDate: dueDateForPeriod(today, 30),
           growthPeriod: 30,
         },
   );
   const [dueMode, setDueMode] = useState<DueMode>(() => {
     const dueDate = initial?.dueDate ?? null;
     if (dueDate === null) return initial ? "none" : 30;
-    const period = matchGoalPeriod(startDate, dueDate);
+    const period = matchGoalPeriod(initial?.startDate ?? today, dueDate);
     return GROWTH_PERIODS.find((days) => days === period) ?? "date";
   });
   const [errors, setErrors] = useState<GoalDraftErrors>({});
@@ -92,8 +89,20 @@ export function GoalForm({
     if (mode === "none") update({ dueDate: "" });
     else if (typeof mode === "number") {
       // 期間を選ぶと、キャラクターもその日数で最終形まで育つ
-      update({ dueDate: dueDateForPeriod(startDate, mode), growthPeriod: mode });
+      update({
+        dueDate: dueDateForPeriod(draft.startDate, mode),
+        growthPeriod: mode,
+      });
     }
+  }
+
+  /** 期間で決めているときは、開始日を変えると期限も一緒にずらす */
+  function changeStartDate(startDate: string) {
+    update(
+      typeof dueMode === "number" && isDateKey(startDate)
+        ? { startDate, dueDate: dueDateForPeriod(startDate, dueMode) }
+        : { startDate },
+    );
   }
 
   const dueOptions: { mode: DueMode; label: string }[] = [
@@ -181,8 +190,20 @@ export function GoalForm({
         </p>
       </div>
 
+      <TextField
+        label="開始日"
+        type="date"
+        value={draft.startDate}
+        error={errors.startDate}
+        onChange={(event) => changeStartDate(event.target.value)}
+        className="max-w-52"
+      />
+
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">期間</legend>
+        <p className="-mt-1 mb-2 text-xs text-muted">
+          習慣にするための目標期間です。期間を決めると、チャレンジとして達成率などを記録します。
+        </p>
         <div className="flex flex-wrap gap-2">
           {dueOptions.map(({ mode, label }) => {
             const checked = dueMode === mode;
@@ -222,9 +243,9 @@ export function GoalForm({
             <p className="mt-2 text-sm text-muted">
               {draft.dueDate === ""
                 ? "期限を決めずに続けます。"
-                : `${formatDateLabel(draft.dueDate)}まで${
-                    initial ? "" : "(今日が1日目)"
-                  }`}
+                : isDateKey(draft.startDate)
+                  ? `${formatDateLabel(draft.startDate)}〜${formatDateLabel(draft.dueDate)}`
+                  : ""}
             </p>
             {errors.dueDate && (
               <p role="alert" className="mt-1.5 text-sm text-danger">

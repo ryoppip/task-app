@@ -4,8 +4,6 @@ import {
   createEmptyGoalDraft,
   pickNewCharacter,
   dueDateForPeriod,
-  dueLabel,
-  goalDayLabel,
   matchGoalPeriod,
   GOAL_EXAMPLES,
   toGoalDraft,
@@ -15,7 +13,7 @@ import {
 
 const TODAY = "2026-12-01";
 const draft = (overrides: Partial<GoalDraft> = {}): GoalDraft => ({
-  ...createEmptyGoalDraft(),
+  ...createEmptyGoalDraft(TODAY),
   name: "体を引き締める",
   ...overrides,
 });
@@ -31,6 +29,7 @@ describe("validateGoalDraft", () => {
       value: {
         name: "体を引き締める",
         reason: "服を着たい",
+        startDate: TODAY,
         dueDate: null,
         characterId: "shimaenaga",
         bodyType: "slim",
@@ -60,7 +59,7 @@ describe("validateGoalDraft", () => {
       validateGoalDraft(draft({ dueDate: "2026-11-30" }), { today: TODAY }),
     ).toMatchObject({ ok: false, errors: { dueDate: expect.any(String) } });
     expect(
-      validateGoalDraft(draft({ dueDate: "2026-11-30" }), {
+      validateGoalDraft(draft({ startDate: "2026-11-01", dueDate: "2026-11-30" }), {
         today: TODAY,
         allowedDueDate: "2026-11-30",
       }),
@@ -70,10 +69,22 @@ describe("validateGoalDraft", () => {
     ).toMatchObject({ ok: false, errors: { dueDate: expect.any(String) } });
   });
 
+  it("期限は開始日以降", () => {
+    expect(
+      validateGoalDraft(draft({ startDate: "2026-12-10", dueDate: "2026-12-05" }), {
+        today: TODAY,
+      }),
+    ).toMatchObject({ ok: false, errors: { dueDate: "期限は開始日以降の日付にしてください。" } });
+    expect(
+      validateGoalDraft(draft({ startDate: "" }), { today: TODAY }),
+    ).toMatchObject({ ok: false, errors: { startDate: expect.any(String) } });
+  });
+
   it("保存した値をフォームに戻しても同じになる", () => {
     const value = {
       name: "本を読む",
       reason: "",
+      startDate: TODAY,
       dueDate: "2027-03-31",
       characterId: "cat" as const,
       bodyType: "chubby" as const,
@@ -132,17 +143,4 @@ describe("期間と期限", () => {
     expect(matchGoalPeriod(TODAY, null)).toBeNull();
   });
 
-  it("残り日数は今日を含めて数える", () => {
-    expect(dueLabel(null, TODAY)).toBeNull();
-    expect(dueLabel("2026-12-30", TODAY)).toBe("残り30日");
-    expect(dueLabel(TODAY, TODAY)).toBe("今日が期限");
-    expect(dueLabel("2026-11-29", TODAY)).toBe("期限を2日過ぎています");
-  });
-
-  it("何日目かを表示する", () => {
-    expect(goalDayLabel(TODAY, "2026-12-30", TODAY)).toBe("1日目 / 30日");
-    expect(goalDayLabel(TODAY, "2026-12-30", "2026-12-30")).toBe("30日目 / 30日");
-    expect(goalDayLabel(TODAY, "2026-12-30", "2026-12-31")).toBeNull();
-    expect(goalDayLabel(TODAY, null, TODAY)).toBeNull();
-  });
 });

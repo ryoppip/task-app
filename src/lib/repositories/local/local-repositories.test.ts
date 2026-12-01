@@ -38,6 +38,7 @@ function createGoal(name = "体を引き締める") {
   return repos.goals.create({
     name,
     reason: "",
+    startDate: TODAY,
     dueDate: null,
     characterId: "kiwi",
     bodyType: "slim",
@@ -254,6 +255,43 @@ describe("関連データ", () => {
     });
   });
 
+  it("一時停止と再開。停止中の二重停止・停止していない再開はエラー", async () => {
+    const goal = await createGoal();
+    const paused = await repos.goals.pause(goal.id);
+    expect(paused.pauses).toEqual([{ startDate: TODAY, resumeDate: null }]);
+    await expect(repos.goals.pause(goal.id)).rejects.toMatchObject({
+      code: "invalid_input",
+    });
+    // 同じ日に再開すると、停止の記録は残さない
+    expect((await repos.goals.resume(goal.id)).pauses).toEqual([]);
+    await expect(repos.goals.resume(goal.id)).rejects.toMatchObject({
+      code: "invalid_input",
+    });
+  });
+
+  it("翌日に再開すると停止期間が残り、停止中に終えると停止も閉じる", async () => {
+    const goal = await createGoal();
+    await repos.goals.pause(goal.id);
+    let day = "2026-11-27T03:00:00.000Z";
+    repos = createLocalRepositories({
+      getStorage: () => storage,
+      now: () => new Date(day),
+    });
+    expect((await repos.goals.resume(goal.id)).pauses).toEqual([
+      { startDate: TODAY, resumeDate: "2026-11-27" },
+    ]);
+    await repos.goals.pause(goal.id);
+    day = "2026-11-29T03:00:00.000Z";
+    const archived = await repos.goals.archive(goal.id);
+    expect(archived.pauses.at(-1)).toEqual({
+      startDate: "2026-11-27",
+      resumeDate: "2026-11-29",
+    });
+    await expect(repos.goals.pause(goal.id)).rejects.toMatchObject({
+      code: "invalid_input",
+    });
+  });
+
   it("終えた目標も削除でき、終えた日は変わらない", async () => {
     const goal = await createGoal();
     const archived = await repos.goals.archive(goal.id);
@@ -340,7 +378,9 @@ describe("関連データ", () => {
       updatedAt: "2026-11-01T00:00:00.000Z",
       name: "古い目標",
       reason: "理由",
+      startDate: "2026-11-01",
       dueDate: null,
+      pauses: [],
       characterId: "shimaenaga",
       bodyType: "slim",
       growthPeriod: 90,

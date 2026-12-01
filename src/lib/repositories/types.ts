@@ -1,6 +1,5 @@
 import type { DateKey } from "@/lib/date/date-key";
 import type {
-  Challenge,
   DailyReview,
   Entity,
   Goal,
@@ -45,12 +44,16 @@ export interface GoalRepository {
   /** 終えた目標も含む */
   list(): Promise<Goal[]>;
   create(
-    input: Omit<CreateInput<Goal>, "archivedAt" | "deletedAt">,
+    input: Omit<CreateInput<Goal>, "archivedAt" | "deletedAt" | "pauses">,
   ): Promise<Goal>;
   update(
     id: string,
-    patch: Omit<UpdateInput<Goal>, "archivedAt" | "deletedAt">,
+    patch: Omit<UpdateInput<Goal>, "archivedAt" | "deletedAt" | "pauses">,
   ): Promise<Goal>;
+  /** 今日から一時停止する。すでに停止中・終えた目標はエラー */
+  pause(id: string): Promise<Goal>;
+  /** 今日から再開する。停止中でなければエラー */
+  resume(id: string): Promise<Goal>;
   /** 目標を終える。その目標の取り組み中の習慣も一緒にアーカイブする */
   archive(id: string): Promise<Goal>;
   /**
@@ -90,7 +93,6 @@ export interface Repositories {
   profile: ProfileRepository;
   habits: HabitRepository;
   achievements: AchievementRepository;
-  challenges: CrudRepository<Challenge>;
   goals: GoalRepository;
   tasks: CrudRepository<Task>;
   dailyReviews: DailyReviewRepository;

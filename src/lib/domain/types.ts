@@ -69,33 +69,25 @@ export interface XpTransaction {
   createdAt: Timestamp;
 }
 
-export type ChallengeDuration = 30 | 60 | 90;
-
-export interface ChallengePause {
+/** 一時停止した期間。startDate から resumeDate の前日までが停止中 */
+export interface GoalPause {
   startDate: DateKey;
   /** 再開した日(この日は停止に含まない)。null なら停止中 */
   resumeDate: DateKey | null;
 }
 
-/** 状態(進行中・一時停止・完了・終了)は保存せず、日付から導出する */
-export interface Challenge extends Entity {
-  name: string;
-  description: string;
-  startDate: DateKey;
-  durationDays: ChallengeDuration;
-  habitIds: string[];
-  target: Target | null;
-  frequency: Frequency;
-  pauses: ChallengePause[];
-  /** 途中で終了した日。null なら終了していない */
-  endedOn: DateKey | null;
-}
-
-/** 達成したいこと。そのための習慣をまとめる */
+/**
+ * 達成したいこと。そのための習慣をまとめる。
+ * 期限があればチャレンジ(習慣化の目標期間)として進捗を出す。状態は保存せず日付から導出する
+ */
 export interface Goal extends Entity {
   name: string;
   /** なぜ達成したいか(任意) */
   reason: string;
+  /** 開始日(1日目) */
+  startDate: DateKey;
+  /** 一時停止の履歴。停止中の日は予定回数に含めない */
+  pauses: GoalPause[];
   /** 期限(任意) */
   dueDate: DateKey | null;
   /** この目標と一緒に育つキャラクター。この目標の習慣を達成した日数で育つ */
