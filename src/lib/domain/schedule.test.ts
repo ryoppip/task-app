@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getWeekProgress, isDueOn } from "./schedule";
+import { getStreak, getWeekProgress, isDueOn } from "./schedule";
 import type { Frequency } from "./types";
 
 // 2026-11-23 は月曜日
@@ -102,5 +102,48 @@ describe("getWeekProgress", () => {
 
   it("予定がなければ達成率は null", () => {
     expect(getWeekProgress([], [], MONDAY).rate).toBeNull();
+  });
+});
+
+describe("getStreak", () => {
+  // 2026-11-23 は月曜
+  const daily = { id: "h", frequency: { type: "daily" } as const };
+  const days = (...dates: string[]) => dates.map((date) => log(date));
+
+  it("毎日: 今日から途切れずに達成した日数", () => {
+    expect(getStreak(daily, [], "2026-11-25")).toEqual({ count: 0, unit: "day" });
+    expect(
+      getStreak(daily, days("2026-11-23", "2026-11-24", "2026-11-25"), "2026-11-25"),
+    ).toEqual({ count: 3, unit: "day" });
+  });
+
+  it("今日まだでも、昨日まで続いていれば途切れない。昨日抜けたら0", () => {
+    expect(getStreak(daily, days("2026-11-23", "2026-11-24"), "2026-11-25").count).toBe(2);
+    expect(getStreak(daily, days("2026-11-23"), "2026-11-25").count).toBe(0);
+  });
+
+  it("ほかの習慣の記録は数えない", () => {
+    expect(getStreak(daily, [log("2026-11-25", "other")], "2026-11-25").count).toBe(0);
+  });
+
+  it("曜日指定: 予定のない曜日は飛ばす", () => {
+    const mwf = { id: "h", frequency: { type: "weekdays", days: [1, 3, 5] } as Frequency };
+    // 月・水・金 と達成し、土曜(予定なし)に見る
+    expect(
+      getStreak(mwf, days("2026-11-23", "2026-11-25", "2026-11-27"), "2026-11-28"),
+    ).toEqual({ count: 3, unit: "day" });
+    // 水曜が抜けている
+    expect(getStreak(mwf, days("2026-11-23", "2026-11-27"), "2026-11-28").count).toBe(1);
+  });
+
+  it("週N回: 回数に届いた週の数。今週がまだでも先週までで数える", () => {
+    const weekly = { id: "h", frequency: { type: "weekly", times: 2 } as Frequency };
+    const logs = days(
+      "2026-11-09", "2026-11-11", // 2週前: 2回
+      "2026-11-17", "2026-11-20", // 先週: 2回
+      "2026-11-23", // 今週: 1回
+    );
+    expect(getStreak(weekly, logs, "2026-11-24")).toEqual({ count: 2, unit: "week" });
+    expect(getStreak(weekly, [...logs, log("2026-11-24")], "2026-11-24").count).toBe(3);
   });
 });

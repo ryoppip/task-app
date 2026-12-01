@@ -8,6 +8,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { startOfWeek, toDateKey, type DateKey } from "@/lib/date/date-key";
 import { formatDateLabel } from "@/lib/date/format";
 import { dueLabel, getGoalGrowth, goalDayLabel } from "@/lib/domain/goal";
+import { getCharacterName } from "@/lib/character/characters";
 import { Character } from "@/components/character/character";
 import { GrowthStageList } from "@/components/character/growth-stage-list";
 import { GrowthInfo } from "./growth-info";
@@ -167,6 +168,18 @@ export function GoalCard({
       </div>
 
       <div className="mt-5 space-y-3">
+        <div>
+          <p className="font-semibold">
+            この目標のための習慣
+            <span className="ml-1.5 text-sm font-normal text-muted">
+              {habits.length}個
+            </span>
+          </p>
+          <p className="text-xs text-muted">
+            くり返し続けることです。できた日にチェックすると、
+            {getCharacterName(goal.characterId)}が育ちます。
+          </p>
+        </div>
         {habits.length > 0 ? (
           <ul className="space-y-3">
             {habits.map((habit) => (

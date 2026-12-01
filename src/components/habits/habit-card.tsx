@@ -1,18 +1,20 @@
 "use client";
 
-import { History, Pencil, Trash2 } from "lucide-react";
+import { Flame, History, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { DateKey } from "@/lib/date/date-key";
+import { addDays, eachDay, startOfWeek } from "@/lib/date/date-key";
+import { frequencyLabel, targetLabel } from "@/lib/domain/habit";
 import {
-  categoryLabel,
-  frequencyLabel,
-  targetLabel,
-} from "@/lib/domain/habit";
-import { isAchieved } from "@/lib/domain/schedule";
+  getStreak,
+  isAchieved,
+  isScheduledWeekday,
+} from "@/lib/domain/schedule";
 import type { Habit, HabitLog } from "@/lib/domain/types";
 import { HabitCheckButton } from "./habit-check-button";
 import { HabitHistory } from "./habit-history";
 import { HabitIcon } from "./habit-icon";
+import { WeekStrip } from "./week-strip";
 
 interface HabitCardProps {
   habit: Habit;
@@ -37,31 +39,70 @@ export function HabitCard({
   onArchive,
 }: HabitCardProps) {
   const [showHistory, setShowHistory] = useState(false);
-  const meta = [
-    categoryLabel(habit.category),
-    frequencyLabel(habit.frequency),
-    habit.target && targetLabel(habit.target),
-  ].filter(Boolean);
+  const achievedToday = isAchieved(logs, habit.id, today);
+  const { frequency } = habit;
+  const weekDays = eachDay(startOfWeek(today), addDays(startOfWeek(today), 6));
+  const doneThisWeek = weekDays.filter((day) =>
+    isAchieved(logs, habit.id, day),
+  ).length;
+  const plannedThisWeek =
+    frequency.type === "weekly"
+      ? frequency.times
+      : weekDays.filter((day) => isScheduledWeekday(habit, day)).length;
+  const streak = getStreak(habit, logs, today);
 
   return (
     <li className="rounded-card border border-line bg-card p-4 sm:p-5">
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
         <HabitIcon icon={habit.icon} />
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-semibold">{habit.name}</h3>
-          <p className="text-sm text-muted">
-            {meta.join(" ・ ")}
+          <p className="mt-1 flex flex-wrap gap-1.5 text-xs">
+            <span className="rounded-full bg-secondary px-2 py-0.5 font-semibold">
+              {frequency.type === "weekdays"
+                ? `毎週 ${frequencyLabel(frequency)}`
+                : frequencyLabel(frequency)}
+            </span>
+            {habit.target && (
+              <span className="rounded-full bg-background px-2 py-0.5">
+                1日 {targetLabel(habit.target)}
+              </span>
+            )}
           </p>
         </div>
-        <HabitCheckButton
-          habitName={habit.name}
-          achieved={isAchieved(logs, habit.id, today)}
-          disabled={isPending(habit.id, today)}
-          onToggle={() => onToggle(habit, today)}
-        />
+        <div className="flex shrink-0 flex-col items-center gap-0.5">
+          <HabitCheckButton
+            habitName={habit.name}
+            achieved={achievedToday}
+            disabled={isPending(habit.id, today)}
+            onToggle={() => onToggle(habit, today)}
+          />
+          <span
+            className={`text-[0.6875rem] ${achievedToday ? "font-semibold text-primary-strong" : "text-muted"}`}
+          >
+            {achievedToday ? "できた" : "今日"}
+          </span>
+        </div>
       </div>
 
-      <div className="mt-2 flex flex-wrap justify-end gap-1">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <WeekStrip habit={habit} logs={logs} today={today} />
+        <p className="flex items-center gap-3 text-sm">
+          <span>
+            <span className="text-muted">今週</span>{" "}
+            <b>{doneThisWeek}</b> / {plannedThisWeek}回
+          </span>
+          {streak.count > 0 && (
+            <span className="inline-flex items-center gap-1 font-semibold text-primary-strong">
+              <Flame aria-hidden className="size-4" />
+              {streak.count}
+              {streak.unit === "day" ? "日" : "週"}連続
+            </span>
+          )}
+        </p>
+      </div>
+
+      <div className="mt-2 -mb-2 flex flex-wrap justify-end gap-1 border-t border-line pt-1">
         <button
           type="button"
           aria-expanded={showHistory}

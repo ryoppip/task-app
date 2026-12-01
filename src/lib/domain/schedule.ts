@@ -50,7 +50,10 @@ export function isAchieved(
 }
 
 /** 曜日の条件だけで見た、その日が実施日かどうか */
-export function isScheduledWeekday(habit: ScheduledHabit, date: DateKey) {
+export function isScheduledWeekday(
+  habit: Pick<Habit, "frequency">,
+  date: DateKey,
+) {
   const { frequency } = habit;
   if (frequency.type === "weekdays") {
     return frequency.days.includes(getWeekday(date));
@@ -112,4 +115,54 @@ export function getWeekProgress(
   }
 
   return { planned, achieved, rate: planned > 0 ? achieved / planned : null };
+}
+
+/** 続けている長さ。毎日・曜日指定は「日」、週N回は「週」で数える */
+export interface Streak {
+  count: number;
+  unit: "day" | "week";
+}
+
+/**
+ * 今も続いている連続記録。
+ * 毎日・曜日指定: 予定の日を、今日(未達成なら昨日)からさかのぼって途切れずに達成した日数。予定のない曜日は飛ばす。
+ * 週N回: 今週(まだ届いていなければ先週)からさかのぼって、回数に届いた週の数。
+ */
+export function getStreak(
+  habit: Pick<Habit, "id" | "frequency">,
+  logs: LogKey[],
+  today: DateKey,
+): Streak {
+  const done = new Set(
+    logs.filter((log) => log.habitId === habit.id).map((log) => log.logDate),
+  );
+  const { frequency } = habit;
+
+  if (frequency.type === "weekly") {
+    const reached = (weekStart: DateKey) =>
+      eachDay(weekStart, addDays(weekStart, 6)).filter((day) => done.has(day))
+        .length >= frequency.times;
+    let weekStart = startOfWeek(today);
+    if (!reached(weekStart)) weekStart = addDays(weekStart, -7);
+    let count = 0;
+    while (reached(weekStart)) {
+      count += 1;
+      weekStart = addDays(weekStart, -7);
+    }
+    return { count, unit: "week" };
+  }
+
+  // 記録より前にはさかのぼらない
+  const earliest = [...done].toSorted()[0];
+  if (earliest === undefined) return { count: 0, unit: "day" };
+  let day = done.has(today) ? today : addDays(today, -1);
+  let count = 0;
+  while (day >= earliest) {
+    if (isScheduledWeekday(habit, day)) {
+      if (!done.has(day)) break;
+      count += 1;
+    }
+    day = addDays(day, -1);
+  }
+  return { count, unit: "day" };
 }
