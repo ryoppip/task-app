@@ -35,6 +35,17 @@ interface CrudCollections {
   tasks: Task;
 }
 
+/** 習慣を入れられる(取り組み中の)目標か確かめる */
+function assertActiveGoal(state: LocalDatabaseState, goalId: string): void {
+  const goal = state.goals.find((item) => item.id === goalId);
+  if (!goal || goal.archivedAt !== null) {
+    throw new RepositoryError(
+      "invalid_input",
+      "目標が見つかりません。目標を選び直してください。",
+    );
+  }
+}
+
 function notFound(): RepositoryError {
   return new RepositoryError("not_found", "対象のデータが見つかりません。");
 }
@@ -120,6 +131,7 @@ export function createLocalRepositories({
   }
 
   const habits = createCrud("habits");
+  const goals = createCrud("goals");
 
   return {
     profile: {
@@ -141,8 +153,23 @@ export function createLocalRepositories({
 
     habits: {
       list: () => habits.list(),
-      create: (input) => habits.create({ ...input, archivedAt: null }),
-      update: (id, patch) => habits.update(id, patch),
+      async create(input) {
+        return db.write((state) => {
+          assertActiveGoal(state, input.goalId);
+          const habit: Habit = { ...input, archivedAt: null, ...createEntity() };
+          state.habits.push(habit);
+          return habit;
+        });
+      },
+      async update(id, patch) {
+        return db.write((state) => {
+          const current = state.habits.find((habit) => habit.id === id);
+          if (current && patch.goalId !== undefined && patch.goalId !== current.goalId) {
+            assertActiveGoal(state, patch.goalId);
+          }
+          return patchEntity(state.habits, id, patch);
+        });
+      },
       async archive(id) {
         return db.write((state) =>
           patchEntity(state.habits, id, { archivedAt: timestamp() }),
@@ -217,11 +244,23 @@ export function createLocalRepositories({
     },
 
     challenges: createCrud("challenges"),
-    goals: createCrud("goals", (state, goalId) => {
-      for (const task of state.tasks) {
-        if (task.goalId === goalId) task.goalId = null;
-      }
-    }),
+    goals: {
+      list: () => goals.list(),
+      create: (input) => goals.create({ ...input, archivedAt: null }),
+      update: (id, patch) => goals.update(id, patch),
+      async archive(id) {
+        return db.write((state) => {
+          const archivedAt = timestamp();
+          const goal = patchEntity(state.goals, id, { archivedAt });
+          for (const habit of state.habits) {
+            if (habit.goalId === id && habit.archivedAt === null) {
+              patchEntity(state.habits, habit.id, { archivedAt });
+            }
+          }
+          return goal;
+        });
+      },
+    },
     tasks: createCrud("tasks"),
 
     dailyReviews: {

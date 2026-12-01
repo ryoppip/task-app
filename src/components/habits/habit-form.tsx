@@ -15,12 +15,16 @@ import {
   type HabitDraftErrors,
   type HabitInput,
 } from "@/lib/domain/habit";
-import type { Category, Frequency, Target } from "@/lib/domain/types";
+import type { Category, Frequency, Goal, Target } from "@/lib/domain/types";
 import { toErrorMessage } from "@/lib/repositories/errors";
 import { HABIT_ICONS } from "./habit-icon";
 
 interface HabitFormProps {
   initial: HabitInput | null;
+  /** 選べる(取り組み中の)目標 */
+  goals: Goal[];
+  /** 新しく作るときに選んでおく目標 */
+  defaultGoalId: string;
   submitLabel: string;
   onSubmit: (input: HabitInput) => Promise<void>;
   onCancel: () => void;
@@ -83,13 +87,15 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function HabitForm({
   initial,
+  goals,
+  defaultGoalId,
   submitLabel,
   onSubmit,
   onCancel,
 }: HabitFormProps) {
   const id = useId();
   const [draft, setDraft] = useState<HabitDraft>(() =>
-    initial ? toDraft(initial) : createEmptyDraft(),
+    initial ? toDraft(initial) : createEmptyDraft(defaultGoalId),
   );
   const [errors, setErrors] = useState<HabitDraftErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -128,6 +134,30 @@ export function HabitForm({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <div>
+        <label htmlFor={`${id}-goal`} className="mb-1.5 block text-sm font-medium">
+          目標
+        </label>
+        <select
+          id={`${id}-goal`}
+          value={draft.goalId}
+          aria-invalid={errors.goalId ? true : undefined}
+          aria-describedby={errors.goalId ? `${id}-goal-error` : undefined}
+          onChange={(event) => update({ goalId: event.target.value })}
+          className={SELECT_CLASS}
+        >
+          {!goals.some((goal) => goal.id === draft.goalId) && (
+            <option value="">目標を選んでください</option>
+          )}
+          {goals.map((goal) => (
+            <option key={goal.id} value={goal.id}>
+              {goal.name}
+            </option>
+          ))}
+        </select>
+        <FieldError id={`${id}-goal-error`} message={errors.goalId} />
+      </div>
+
       <TextField
         label="習慣名"
         value={draft.name}
@@ -224,7 +254,7 @@ export function HabitForm({
       <div>
         <div className="flex items-end gap-2">
           <TextField
-            label="1日の目標(任意)"
+            label="1日の量(任意)"
             inputMode="numeric"
             value={draft.targetValue}
             placeholder="例: 15"
@@ -233,7 +263,7 @@ export function HabitForm({
             className="max-w-40"
           />
           <select
-            aria-label="目標の単位"
+            aria-label="量の単位"
             value={draft.targetUnit}
             onChange={(event) =>
               update({ targetUnit: event.target.value as Target["unit"] })

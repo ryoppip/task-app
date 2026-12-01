@@ -11,7 +11,7 @@ import {
 } from "./habit";
 
 const draft = (overrides: Partial<HabitDraft> = {}): HabitDraft => ({
-  ...createEmptyDraft(),
+  ...createEmptyDraft("goal-1"),
   name: "読書",
   ...overrides,
 });
@@ -25,6 +25,7 @@ describe("validateHabitDraft", () => {
     ).toEqual({
       ok: true,
       value: {
+        goalId: "goal-1",
         name: "読書",
         category: "fitness",
         xp: 15,
@@ -61,16 +62,24 @@ describe("validateHabitDraft", () => {
     });
   });
 
-  it("目標が空欄なら null", () => {
+  it("目標(goalId)は必須", () => {
+    expect(validateHabitDraft(draft({ goalId: "" }))).toMatchObject({
+      ok: false,
+      errors: { goalId: "目標を選んでください。" },
+    });
+  });
+
+  it("1日の量が空欄なら null", () => {
     const result = validateHabitDraft(draft({ targetValue: " " }));
     expect(result.ok && result.value.target).toBeNull();
   });
 
   it("おすすめの習慣は、フォームに入れ直しても同じ値になる", () => {
     for (const preset of HABIT_PRESETS) {
-      expect(validateHabitDraft(toDraft(preset))).toEqual({
+      const input = { ...preset, goalId: "goal-1" };
+      expect(validateHabitDraft(toDraft(input))).toEqual({
         ok: true,
-        value: preset,
+        value: input,
       });
     }
   });

@@ -21,6 +21,8 @@ import type {
 import { RepositoryError } from "../errors";
 
 export const LOCAL_STORAGE_KEY = "habit-quest:db";
+/** 目標の導入前に作った習慣をまとめる目標の ID */
+export const UNSORTED_GOAL_ID = "goal-unsorted";
 const SCHEMA_VERSION = 1;
 
 export interface LocalDatabaseState {
@@ -85,7 +87,51 @@ function parseState(raw: string): LocalDatabaseState {
         : DEFAULT_GROWTH_PERIOD,
     };
   }
+  merged.goals = merged.goals.map(normalizeGoal);
+  assignUnsortedHabits(merged);
   return merged;
+}
+
+/** 目標の形式を変える前に保存された目標(description・category など)を今の形にする */
+function normalizeGoal(goal: Goal): Goal {
+  const legacy: Partial<Record<string, unknown>> = { ...goal };
+  const reason = typeof goal.reason === "string" ? goal.reason : legacy.description;
+  return {
+    id: goal.id,
+    createdAt: goal.createdAt,
+    updatedAt: goal.updatedAt,
+    name: goal.name,
+    reason: typeof reason === "string" ? reason : "",
+    dueDate: typeof goal.dueDate === "string" ? goal.dueDate : null,
+    archivedAt: typeof goal.archivedAt === "string" ? goal.archivedAt : null,
+  };
+}
+
+/** 目標の導入前に作った習慣は、「これまでの習慣」という目標にまとめる */
+function assignUnsortedHabits(state: LocalDatabaseState): void {
+  const orphans = state.habits.filter(
+    (habit) => typeof habit.goalId !== "string",
+  );
+  if (orphans.length === 0) return;
+  if (!state.goals.some((goal) => goal.id === UNSORTED_GOAL_ID)) {
+    const createdAt =
+      orphans.map((habit) => habit.createdAt).toSorted()[0] ??
+      new Date().toISOString();
+    state.goals.push({
+      id: UNSORTED_GOAL_ID,
+      createdAt,
+      updatedAt: createdAt,
+      name: "これまでの習慣",
+      reason: "",
+      dueDate: null,
+      archivedAt: null,
+    });
+  }
+  state.habits = state.habits.map((habit) =>
+    typeof habit.goalId === "string"
+      ? habit
+      : { ...habit, goalId: UNSORTED_GOAL_ID },
+  );
 }
 
 /**

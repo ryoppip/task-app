@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Repositories } from "../types";
-import { LOCAL_STORAGE_KEY, type StorageLike } from "./database";
+import {
+  LOCAL_STORAGE_KEY,
+  UNSORTED_GOAL_ID,
+  type StorageLike,
+} from "./database";
 import { createLocalRepositories } from "./local-repositories";
 
 const TODAY = "2026-11-25";
@@ -30,8 +34,13 @@ async function totalXp(): Promise<number> {
   return transactions.reduce((sum, item) => sum + item.amount, 0);
 }
 
-function createHabit(xp = 50) {
+function createGoal(name = "体を引き締める") {
+  return repos.goals.create({ name, reason: "", dueDate: null });
+}
+
+async function createHabit(xp = 50, goalId?: string) {
   return repos.habits.create({
+    goalId: goalId ?? (await createGoal()).id,
     name: "筋トレ",
     category: "fitness",
     xp,
@@ -115,7 +124,7 @@ describe("保存", () => {
   });
 
   it("存在しないデータの更新・削除はエラーにする", async () => {
-    await expect(repos.goals.remove("none")).rejects.toMatchObject({
+    await expect(repos.goals.archive("none")).rejects.toMatchObject({
       code: "not_found",
     });
     await expect(
@@ -183,25 +192,100 @@ describe("達成と XP", () => {
 });
 
 describe("関連データ", () => {
-  it("目標を削除するとタスクの紐づけだけ外れる", async () => {
-    const goal = await repos.goals.create({
-      name: "目標",
-      description: "",
-      category: "work",
-      startDate: TODAY,
-      dueDate: null,
-      manualProgress: 0,
+  it("習慣は取り組み中の目標にしか入れられない", async () => {
+    await expect(createHabit(50, "none")).rejects.toMatchObject({
+      code: "invalid_input",
     });
-    await repos.tasks.create({
-      name: "タスク",
-      description: "",
-      dueDate: null,
-      priority: "medium",
-      goalId: goal.id,
-      completedAt: null,
+    const goal = await createGoal();
+    await repos.goals.archive(goal.id);
+    await expect(createHabit(50, goal.id)).rejects.toMatchObject({
+      code: "invalid_input",
     });
-    await repos.goals.remove(goal.id);
-    expect((await repos.tasks.list())[0]?.goalId).toBeNull();
+  });
+
+  it("習慣を別の目標に移せる。終えた目標には移せない", async () => {
+    const habit = await createHabit();
+    const other = await createGoal("別の目標");
+    expect((await repos.habits.update(habit.id, { goalId: other.id })).goalId).toBe(other.id);
+    await repos.goals.archive(other.id);
+    const third = await createGoal("3つ目");
+    await repos.goals.archive(third.id);
+    await expect(
+      repos.habits.update(habit.id, { goalId: third.id }),
+    ).rejects.toMatchObject({ code: "invalid_input" });
+  });
+
+  it("目標を終えると、その目標の習慣もアーカイブされ、記録と XP は残る", async () => {
+    const goal = await createGoal();
+    const habit = await createHabit(50, goal.id);
+    const other = await createHabit(30);
+    await repos.achievements.complete({ habitId: habit.id, logDate: TODAY });
+
+    const archived = await repos.goals.archive(goal.id);
+    expect(archived.archivedAt).not.toBeNull();
+    const habits = await repos.habits.list();
+    expect(habits.find((item) => item.id === habit.id)?.archivedAt).toBe(
+      archived.archivedAt,
+    );
+    expect(habits.find((item) => item.id === other.id)?.archivedAt).toBeNull();
+    expect(await repos.achievements.listLogs()).toHaveLength(1);
+    expect(await totalXp()).toBe(50);
+  });
+
+  it("目標の導入前の習慣は「これまでの習慣」にまとめる", async () => {
+    data.set(
+      LOCAL_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        state: {
+          habits: [
+            {
+              id: "h1",
+              createdAt: "2026-11-01T00:00:00.000Z",
+              updatedAt: "2026-11-01T00:00:00.000Z",
+              name: "読書",
+              category: "reading",
+              xp: 10,
+              frequency: { type: "daily" },
+              target: null,
+              icon: "book-open",
+              archivedAt: null,
+            },
+          ],
+          goals: [
+            {
+              id: "g-old",
+              createdAt: "2026-11-01T00:00:00.000Z",
+              updatedAt: "2026-11-01T00:00:00.000Z",
+              name: "古い目標",
+              description: "理由",
+              category: "work",
+              startDate: "2026-11-01",
+              dueDate: null,
+              manualProgress: 0,
+            },
+          ],
+        },
+      }),
+    );
+    expect((await repos.habits.list())[0]?.goalId).toBe(UNSORTED_GOAL_ID);
+    const goals = await repos.goals.list();
+    expect(goals).toContainEqual({
+      id: "g-old",
+      createdAt: "2026-11-01T00:00:00.000Z",
+      updatedAt: "2026-11-01T00:00:00.000Z",
+      name: "古い目標",
+      reason: "理由",
+      dueDate: null,
+      archivedAt: null,
+    });
+    expect(goals.find((goal) => goal.id === UNSORTED_GOAL_ID)).toMatchObject({
+      name: "これまでの習慣",
+      archivedAt: null,
+    });
+    // 書き込むと移行後の形で保存され、続けて習慣を追加できる
+    await createHabit(10, UNSORTED_GOAL_ID);
+    expect(await repos.habits.list()).toHaveLength(2);
   });
 
   it("振り返りは1日1件で上書きされる", async () => {

@@ -13,8 +13,12 @@ interface DialogProps {
 /** 画面の中央(スマホでは下から)に出るダイアログ。Esc と背景クリックで閉じる */
 export function Dialog({ open, title, onClose, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  // open を false にして閉じたときも close イベントが遅れて届く。
+  // そのとき onClose を呼ぶと、直後に開いた別のダイアログまで閉じてしまうため、開いている間だけ呼ぶ
+  const openRef = useRef(open);
 
   useEffect(() => {
+    openRef.current = open;
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
@@ -25,7 +29,9 @@ export function Dialog({ open, title, onClose, children }: DialogProps) {
     <dialog
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      onClose={() => {
+        if (openRef.current) onClose();
+      }}
       onClick={(event) => {
         // 背景部分のクリックは dialog 自身がターゲットになる
         if (event.target === event.currentTarget) onClose();

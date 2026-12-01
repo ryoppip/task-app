@@ -37,7 +37,9 @@ export interface Profile extends Entity {
   growthPeriod: GrowthPeriod;
 }
 
+/** 習慣は必ずどれか1つの目標に属する */
 export interface Habit extends Entity {
+  goalId: string;
   name: string;
   category: Category;
   xp: number;
@@ -89,14 +91,15 @@ export interface Challenge extends Entity {
   endedOn: DateKey | null;
 }
 
+/** 達成したいこと。そのための習慣をまとめる */
 export interface Goal extends Entity {
   name: string;
-  description: string;
-  category: Category;
-  startDate: DateKey;
+  /** なぜ達成したいか(任意) */
+  reason: string;
+  /** 期限(任意) */
   dueDate: DateKey | null;
-  /** 0〜100。関連タスクがない場合に使う手入力の進捗率 */
-  manualProgress: number;
+  /** 目標を終えた日時。null なら取り組み中 */
+  archivedAt: Timestamp | null;
 }
 
 export type TaskPriority = "high" | "medium" | "low";

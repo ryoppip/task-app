@@ -1,0 +1,175 @@
+"use client";
+
+import { CalendarDays, Flag, Pencil, Plus } from "lucide-react";
+import { HabitCard } from "@/components/habits/habit-card";
+import { HabitPresets } from "@/components/habits/habit-presets";
+import { Button } from "@/components/ui/button";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { startOfWeek, type DateKey } from "@/lib/date/date-key";
+import { formatDateLabel } from "@/lib/date/format";
+import { dueLabel } from "@/lib/domain/goal";
+import { HABIT_PRESETS, type HabitInput } from "@/lib/domain/habit";
+import { getWeekProgress } from "@/lib/domain/schedule";
+import type { Goal, Habit, HabitLog } from "@/lib/domain/types";
+
+interface GoalCardProps {
+  goal: Goal;
+  /** この目標の取り組み中の習慣 */
+  habits: Habit[];
+  /** この目標の、アーカイブ済みも含む習慣(今週の達成率に使う) */
+  allHabits: Habit[];
+  logs: HabitLog[];
+  today: DateKey;
+  isPending: (habitId: string, date: DateKey) => boolean;
+  onToggle: (habit: Habit, date: DateKey) => void;
+  onAddHabit: (goal: Goal) => void;
+  onCreateHabit: (input: HabitInput) => Promise<void>;
+  onEditHabit: (habit: Habit) => void;
+  onArchiveHabit: (habit: Habit) => void;
+  onEdit: (goal: Goal) => void;
+  onArchive: (goal: Goal) => void;
+}
+
+const TEXT_BUTTON =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-control px-3 text-sm text-muted hover:bg-background hover:text-foreground";
+
+export function GoalCard({
+  goal,
+  habits,
+  allHabits,
+  logs,
+  today,
+  isPending,
+  onToggle,
+  onAddHabit,
+  onCreateHabit,
+  onEditHabit,
+  onArchiveHabit,
+  onEdit,
+  onArchive,
+}: GoalCardProps) {
+  const week = getWeekProgress(allHabits, logs, startOfWeek(today));
+  const due = dueLabel(goal.dueDate, today);
+  const headingId = `goal-${goal.id}`;
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="rounded-card border border-line bg-card p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-primary-strong">目標</p>
+          <h2 id={headingId} className="text-xl font-bold break-words">
+            {goal.name}
+          </h2>
+          {goal.reason && (
+            <p className="mt-1 text-sm text-muted break-words">
+              {goal.reason}
+            </p>
+          )}
+        </div>
+        <div className="-mr-2 flex gap-1">
+          <button
+            type="button"
+            aria-label={`目標「${goal.name}」を編集`}
+            onClick={() => onEdit(goal)}
+            className={TEXT_BUTTON}
+          >
+            <Pencil aria-hidden className="size-4" />
+            編集
+          </button>
+          <button
+            type="button"
+            aria-label={`目標「${goal.name}」を終える`}
+            onClick={() => onArchive(goal)}
+            className={TEXT_BUTTON}
+          >
+            <Flag aria-hidden className="size-4" />
+            終える
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        {goal.dueDate && due && (
+          <p className="inline-flex items-center gap-1.5">
+            <CalendarDays aria-hidden className="size-4 text-muted" />
+            <span className="text-muted">期限 {formatDateLabel(goal.dueDate)}</span>
+            <b className={goal.dueDate < today ? "text-danger" : ""}>{due}</b>
+          </p>
+        )}
+        {week.rate !== null && (
+          <p>
+            <span className="text-muted">今週</span>{" "}
+            <b>{week.achieved}</b> / {week.planned}回
+            <span className="ml-1 text-muted">
+              ({Math.round(week.rate * 100)}%)
+            </span>
+          </p>
+        )}
+      </div>
+      {week.rate !== null && (
+        <div className="mt-2">
+          <ProgressBar
+            value={week.rate}
+            label={`目標「${goal.name}」の今週の達成率`}
+          />
+        </div>
+      )}
+
+      <div className="mt-5 space-y-3">
+        {habits.length > 0 ? (
+          <ul className="space-y-3">
+            {habits.map((habit) => (
+              <HabitCard
+                key={habit.id}
+                habit={habit}
+                logs={logs}
+                today={today}
+                isPending={isPending}
+                onToggle={onToggle}
+                onEdit={onEditHabit}
+                onArchive={onArchiveHabit}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-control bg-background p-4 text-sm">
+            この目標を達成するための習慣を決めましょう。
+          </p>
+        )}
+
+        <Button
+          variant="secondary"
+          className="w-full"
+          onClick={() => onAddHabit(goal)}
+        >
+          <Plus aria-hidden className="size-4" />
+          この目標に習慣を追加
+        </Button>
+
+        {habits.length === 0 ? (
+          <HabitPresets goalId={goal.id} habits={habits} onAdd={onCreateHabit} />
+        ) : (
+          HABIT_PRESETS.some(
+            (preset) => !habits.some((habit) => habit.name === preset.name),
+          ) && (
+          <details>
+            <summary className="rounded-control py-2 text-sm text-muted">
+              おすすめの習慣から追加
+            </summary>
+            <div className="pt-2">
+              <HabitPresets
+                goalId={goal.id}
+                habits={habits}
+                onAdd={onCreateHabit}
+              />
+            </div>
+          </details>
+          )
+        )}
+      </div>
+    </section>
+  );
+}

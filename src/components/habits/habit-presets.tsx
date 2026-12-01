@@ -3,24 +3,26 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   frequencyLabel,
   HABIT_PRESETS,
   targetLabel,
   type HabitInput,
+  type HabitTemplate,
 } from "@/lib/domain/habit";
 import type { Habit } from "@/lib/domain/types";
 import { toErrorMessage } from "@/lib/repositories/errors";
 import { HabitIcon } from "./habit-icon";
 
 interface HabitPresetsProps {
+  goalId: string;
+  /** この目標の習慣。同じ名前のおすすめは出さない */
   habits: Habit[];
   onAdd: (input: HabitInput) => Promise<void>;
 }
 
-/** おすすめの習慣。追加済みのものは出さない */
-export function HabitPresets({ habits, onAdd }: HabitPresetsProps) {
+/** 目標に、おすすめの習慣をそのまま追加する */
+export function HabitPresets({ goalId, habits, onAdd }: HabitPresetsProps) {
   const [adding, setAdding] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const presets = HABIT_PRESETS.filter(
@@ -28,11 +30,11 @@ export function HabitPresets({ habits, onAdd }: HabitPresetsProps) {
   );
   if (presets.length === 0) return null;
 
-  async function add(preset: HabitInput) {
+  async function add(preset: HabitTemplate) {
     setAdding(preset.name);
     setError(null);
     try {
-      await onAdd(preset);
+      await onAdd({ ...preset, goalId });
     } catch (cause) {
       setError(toErrorMessage(cause));
     } finally {
@@ -41,22 +43,23 @@ export function HabitPresets({ habits, onAdd }: HabitPresetsProps) {
   }
 
   return (
-    <Card title="おすすめの習慣">
-      <p className="-mt-2 mb-4 text-sm text-muted">
+    <div>
+      <p className="text-sm font-medium">おすすめの習慣</p>
+      <p className="text-xs text-muted">
         そのまま追加できます。XP や頻度はあとから変えられます。
       </p>
       {error && (
-        <p role="alert" className="mb-3 text-sm text-danger">
+        <p role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       )}
-      <ul className="divide-y divide-line">
+      <ul className="mt-1 divide-y divide-line">
         {presets.map((preset) => (
-          <li key={preset.name} className="flex items-center gap-3 py-3">
+          <li key={preset.name} className="flex items-center gap-3 py-2.5">
             <HabitIcon icon={preset.icon} />
             <div className="min-w-0 flex-1">
               <p className="font-medium">{preset.name}</p>
-              <p className="text-sm text-muted">
+              <p className="text-xs text-muted">
                 {[
                   frequencyLabel(preset.frequency),
                   preset.target && targetLabel(preset.target),
@@ -78,6 +81,6 @@ export function HabitPresets({ habits, onAdd }: HabitPresetsProps) {
           </li>
         ))}
       </ul>
-    </Card>
+    </div>
   );
 }

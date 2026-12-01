@@ -19,3 +19,10 @@ export const habitsQuery = defineQuery("habits", async (repositories) =>
     a.createdAt.localeCompare(b.createdAt),
   ),
 );
+
+/** 終えた目標も含む、作成順の目標 */
+export const goalsQuery = defineQuery("goals", async (repositories) =>
+  (await repositories.goals.list()).toSorted((a, b) =>
+    a.createdAt.localeCompare(b.createdAt),
+  ),
+);

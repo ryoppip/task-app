@@ -6,11 +6,12 @@ import { HabitIcon } from "@/components/habits/habit-icon";
 import { Card } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { useAchievementToggle } from "@/hooks/use-achievement-toggle";
+import { useGoals } from "@/hooks/use-goals";
 import { useHabitLogs } from "@/hooks/use-habit-logs";
 import { useHabits } from "@/hooks/use-habits";
 import { useToday } from "@/hooks/use-today";
 import { formatDateLabel } from "@/lib/date/format";
-import { categoryLabel, targetLabel } from "@/lib/domain/habit";
+import { targetLabel } from "@/lib/domain/habit";
 import { isAchieved, isDueOn } from "@/lib/domain/schedule";
 import { toErrorMessage } from "@/lib/repositories/errors";
 
@@ -20,9 +21,10 @@ const LINK_CLASS =
 export function TodayHabits() {
   const today = useToday();
   const { habits, error } = useHabits();
+  const { goals, error: goalsError } = useGoals();
   const { logs, error: logsError } = useHabitLogs();
   const achievement = useAchievementToggle();
-  const loadError = error ?? logsError;
+  const loadError = error ?? goalsError ?? logsError;
 
   if (loadError) {
     return (
@@ -33,7 +35,7 @@ export function TodayHabits() {
       </Card>
     );
   }
-  if (!habits || !logs || !today) {
+  if (!habits || !goals || !logs || !today) {
     return (
       <Card title="今日の習慣">
         <p className="text-sm text-muted">読み込み中…</p>
@@ -43,6 +45,8 @@ export function TodayHabits() {
 
   const due = habits.filter((habit) => isDueOn(habit, today, logs));
   const done = due.filter((habit) => isAchieved(logs, habit.id, today));
+  const goalName = (goalId: string) =>
+    goals.find((goal) => goal.id === goalId)?.name;
 
   return (
     <Card>
@@ -53,9 +57,13 @@ export function TodayHabits() {
 
       {habits.length === 0 ? (
         <div>
-          <p className="text-sm">まだ習慣がありません。</p>
+          <p className="text-sm">
+            {goals.length === 0
+              ? "まず目標を決めて、そのための習慣を設定しましょう。"
+              : "目標を達成するための習慣を設定しましょう。"}
+          </p>
           <Link href="/habits" className={LINK_CLASS}>
-            習慣を登録する
+            {goals.length === 0 ? "目標を決める" : "習慣を設定する"}
           </Link>
         </div>
       ) : due.length === 0 ? (
@@ -101,9 +109,9 @@ export function TodayHabits() {
                     >
                       {habit.name}
                     </p>
-                    <p className="text-xs text-muted">
+                    <p className="truncate text-xs text-muted">
                       {[
-                        categoryLabel(habit.category),
+                        goalName(habit.goalId),
                         habit.target && targetLabel(habit.target),
                       ]
                         .filter(Boolean)

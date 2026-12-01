@@ -20,7 +20,12 @@ export interface NavItem {
 /** スマホのボトムナビに常時表示する画面 */
 export const PRIMARY_NAV: NavItem[] = [
   { href: "/", label: "ホーム", shortLabel: "ホーム", icon: House },
-  { href: "/habits", label: "習慣", shortLabel: "習慣", icon: ListChecks },
+  {
+    href: "/habits",
+    label: "目標と習慣",
+    shortLabel: "目標と習慣",
+    icon: Target,
+  },
   {
     href: "/challenges",
     label: "チャレンジ",
@@ -37,12 +42,7 @@ export const PRIMARY_NAV: NavItem[] = [
 
 /** スマホでは「その他」にまとめる画面 */
 export const SECONDARY_NAV: NavItem[] = [
-  {
-    href: "/goals",
-    label: "目標・タスク",
-    shortLabel: "目標",
-    icon: Target,
-  },
+  { href: "/tasks", label: "タスク", shortLabel: "タスク", icon: ListChecks },
   {
     href: "/reviews",
     label: "振り返り",

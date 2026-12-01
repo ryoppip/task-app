@@ -3,6 +3,8 @@ import type { CreateInput } from "@/lib/repositories/types";
 import type { Category, Frequency, Habit, Target } from "./types";
 
 export type HabitInput = Omit<CreateInput<Habit>, "archivedAt">;
+/** 目標を決める前の習慣の中身(おすすめの習慣など) */
+export type HabitTemplate = Omit<HabitInput, "goalId">;
 
 export const CATEGORIES: readonly { id: Category; label: string }[] = [
   { id: "fitness", label: "筋トレ・健康" },
@@ -52,6 +54,7 @@ export const TARGET_RANGE = { min: 1, max: 999 } as const;
 
 /** フォームの入力値。数値も入力途中の文字列のまま持つ */
 export interface HabitDraft {
+  goalId: string;
   name: string;
   category: Category;
   xp: string;
@@ -64,15 +67,16 @@ export interface HabitDraft {
 }
 
 export type HabitDraftErrors = Partial<
-  Record<"name" | "xp" | "weekdays" | "weeklyTimes" | "targetValue", string>
+  Record<"goalId" | "name" | "xp" | "weekdays" | "weeklyTimes" | "targetValue", string>
 >;
 
 export type HabitDraftResult =
   | { ok: true; value: HabitInput }
   | { ok: false; errors: HabitDraftErrors };
 
-export function createEmptyDraft(): HabitDraft {
+export function createEmptyDraft(goalId: string): HabitDraft {
   return {
+    goalId,
     name: "",
     category: "fitness",
     xp: "10",
@@ -88,6 +92,7 @@ export function createEmptyDraft(): HabitDraft {
 export function toDraft(habit: HabitInput): HabitDraft {
   const { frequency, target } = habit;
   return {
+    goalId: habit.goalId,
     name: habit.name,
     category: habit.category,
     xp: String(habit.xp),
@@ -113,6 +118,8 @@ function parseInteger(
 
 export function validateHabitDraft(draft: HabitDraft): HabitDraftResult {
   const errors: HabitDraftErrors = {};
+
+  if (draft.goalId === "") errors.goalId = "目標を選んでください。";
 
   const name = draft.name.trim();
   if (name.length === 0) errors.name = "習慣名を入力してください。";
@@ -156,6 +163,7 @@ export function validateHabitDraft(draft: HabitDraft): HabitDraftResult {
   return {
     ok: true,
     value: {
+      goalId: draft.goalId,
       name,
       category: draft.category,
       xp,
@@ -167,7 +175,7 @@ export function validateHabitDraft(draft: HabitDraft): HabitDraftResult {
 }
 
 /** 初めて使う人向けの、すぐ追加できる習慣 */
-export const HABIT_PRESETS: readonly HabitInput[] = [
+export const HABIT_PRESETS: readonly HabitTemplate[] = [
   {
     name: "筋トレ・ジム",
     category: "fitness",

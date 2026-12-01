@@ -28,7 +28,7 @@ export interface ProfileRepository {
   update(patch: UpdateInput<Profile>): Promise<Profile>;
 }
 
-/** 記録と XP 履歴を残すため、習慣の物理削除は提供しない */
+/** 記録と XP 履歴を残すため、習慣の物理削除は提供しない。goalId は取り組み中の目標に限る */
 export interface HabitRepository {
   /** アーカイブ済みも含む */
   list(): Promise<Habit[]>;
@@ -38,6 +38,19 @@ export interface HabitRepository {
     patch: Omit<UpdateInput<Habit>, "archivedAt">,
   ): Promise<Habit>;
   archive(id: string): Promise<Habit>;
+}
+
+/** 習慣の記録を残すため、目標の物理削除は提供しない */
+export interface GoalRepository {
+  /** 終えた目標も含む */
+  list(): Promise<Goal[]>;
+  create(input: Omit<CreateInput<Goal>, "archivedAt">): Promise<Goal>;
+  update(
+    id: string,
+    patch: Omit<UpdateInput<Goal>, "archivedAt">,
+  ): Promise<Goal>;
+  /** 目標を終える。その目標の取り組み中の習慣も一緒にアーカイブする */
+  archive(id: string): Promise<Goal>;
 }
 
 /** 1つの習慣の1日分を指す */
@@ -71,7 +84,7 @@ export interface Repositories {
   habits: HabitRepository;
   achievements: AchievementRepository;
   challenges: CrudRepository<Challenge>;
-  goals: CrudRepository<Goal>;
+  goals: GoalRepository;
   tasks: CrudRepository<Task>;
   dailyReviews: DailyReviewRepository;
   /** 別タブなど、この画面の外で起きた変更を購読する。戻り値で解除 */
