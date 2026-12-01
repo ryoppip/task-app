@@ -10,7 +10,9 @@ export function useGoals() {
 
   // 移行用の入れ物(UNSORTED_GOAL_ID)は目標として見せない
   const { active, archived } = useMemo(() => {
-    const goals = data?.filter((goal) => goal.id !== UNSORTED_GOAL_ID);
+    const goals = data?.filter(
+      (goal) => goal.id !== UNSORTED_GOAL_ID && goal.deletedAt === null,
+    );
     return {
       active: goals?.filter((goal) => goal.archivedAt === null),
       archived: goals?.filter((goal) => goal.archivedAt !== null),
@@ -46,7 +48,19 @@ export function useGoals() {
     [repositories, queryStore],
   );
 
+  const removeGoal = useCallback(
+    async (id: string) => {
+      try {
+        await repositories.goals.remove(id);
+      } finally {
+        await queryStore.invalidate([goalsQuery, habitsQuery]);
+      }
+    },
+    [repositories, queryStore],
+  );
+
   return {
+    removeGoal,
     goals: active,
     archivedGoals: archived,
     error,

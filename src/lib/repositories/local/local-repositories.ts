@@ -38,7 +38,7 @@ interface CrudCollections {
 /** 習慣を入れられる(取り組み中の)目標か確かめる */
 function assertActiveGoal(state: LocalDatabaseState, goalId: string): void {
   const goal = state.goals.find((item) => item.id === goalId);
-  if (!goal || goal.archivedAt !== null) {
+  if (!goal || goal.archivedAt !== null || goal.deletedAt !== null) {
     throw new RepositoryError(
       "invalid_input",
       "目標が見つかりません。目標を選び直してください。",
@@ -128,6 +128,26 @@ export function createLocalRepositories({
     if (date > toDateKey(now())) {
       throw new RepositoryError("invalid_input", "未来の日付は達成にできません。");
     }
+  }
+
+  /** 目標を終える(または削除する)。取り組み中の習慣も一緒にアーカイブする */
+  function endGoal(
+    state: LocalDatabaseState,
+    id: string,
+    patch: Partial<Goal>,
+  ): Goal {
+    const now = timestamp();
+    const current = state.goals.find((goal) => goal.id === id);
+    const goal = patchEntity(state.goals, id, {
+      archivedAt: current?.archivedAt ?? now,
+      ...patch,
+    });
+    for (const habit of state.habits) {
+      if (habit.goalId === id && habit.archivedAt === null) {
+        patchEntity(state.habits, habit.id, { archivedAt: now });
+      }
+    }
+    return goal;
   }
 
   const habits = createCrud("habits");
@@ -246,19 +266,16 @@ export function createLocalRepositories({
     challenges: createCrud("challenges"),
     goals: {
       list: () => goals.list(),
-      create: (input) => goals.create({ ...input, archivedAt: null }),
+      create: (input) =>
+        goals.create({ ...input, archivedAt: null, deletedAt: null }),
       update: (id, patch) => goals.update(id, patch),
       async archive(id) {
-        return db.write((state) => {
-          const archivedAt = timestamp();
-          const goal = patchEntity(state.goals, id, { archivedAt });
-          for (const habit of state.habits) {
-            if (habit.goalId === id && habit.archivedAt === null) {
-              patchEntity(state.habits, habit.id, { archivedAt });
-            }
-          }
-          return goal;
-        });
+        return db.write((state) => endGoal(state, id, {}));
+      },
+      async remove(id) {
+        return db.write((state) =>
+          endGoal(state, id, { deletedAt: timestamp() }),
+        );
       },
     },
     tasks: createCrud("tasks"),

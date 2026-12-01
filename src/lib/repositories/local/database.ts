@@ -104,6 +104,7 @@ function normalizeGoal(goal: Goal): Goal {
     reason: typeof reason === "string" ? reason : "",
     dueDate: typeof goal.dueDate === "string" ? goal.dueDate : null,
     archivedAt: typeof goal.archivedAt === "string" ? goal.archivedAt : null,
+    deletedAt: typeof goal.deletedAt === "string" ? goal.deletedAt : null,
   };
 }
 
@@ -125,6 +126,7 @@ function assignUnsortedHabits(state: LocalDatabaseState): void {
       reason: "",
       dueDate: null,
       archivedAt: null,
+      deletedAt: null,
     });
   }
   state.habits = state.habits.map((habit) =>

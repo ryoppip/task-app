@@ -12,6 +12,7 @@ interface UnsortedHabitsProps {
   goals: Goal[];
   onMove: (habitId: string, goalId: string) => Promise<void>;
   onArchive: (habit: Habit) => void;
+  onArchiveAll: () => void;
 }
 
 /** 目標の導入前に登録した習慣。目標を選んで移してもらう */
@@ -20,6 +21,7 @@ export function UnsortedHabits({
   goals,
   onMove,
   onArchive,
+  onArchiveAll,
 }: UnsortedHabitsProps) {
   const id = useId();
   const [error, setError] = useState<string | null>(null);
@@ -43,9 +45,19 @@ export function UnsortedHabits({
       aria-labelledby={`${id}-title`}
       className="rounded-card border border-dashed border-primary bg-card p-5 sm:p-6"
     >
-      <h2 id={`${id}-title`} className="font-semibold">
-        目標が決まっていない習慣({habits.length})
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id={`${id}-title`} className="font-semibold">
+          目標が決まっていない習慣({habits.length})
+        </h2>
+        <button
+          type="button"
+          onClick={onArchiveAll}
+          className="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-control px-3 text-sm text-muted hover:bg-background hover:text-foreground"
+        >
+          <Trash2 aria-hidden className="size-4" />
+          まとめて削除
+        </button>
+      </div>
       <p className="mt-1 text-sm text-muted">
         {goals.length > 0
           ? "目標を決める前に登録した習慣です。どの目標のための習慣か選んでください。記録はそのまま引き継がれます。"

@@ -232,6 +232,29 @@ describe("関連データ", () => {
     expect(await totalXp()).toBe(50);
   });
 
+  it("目標を削除すると習慣もアーカイブされ、記録と XP は残る。削除した目標には習慣を入れられない", async () => {
+    const goal = await createGoal();
+    const habit = await createHabit(50, goal.id);
+    await repos.achievements.complete({ habitId: habit.id, logDate: TODAY });
+
+    const removed = await repos.goals.remove(goal.id);
+    expect(removed.deletedAt).not.toBeNull();
+    expect(removed.archivedAt).not.toBeNull();
+    expect((await repos.habits.list())[0]?.archivedAt).not.toBeNull();
+    expect(await totalXp()).toBe(50);
+    await expect(createHabit(10, goal.id)).rejects.toMatchObject({
+      code: "invalid_input",
+    });
+  });
+
+  it("終えた目標も削除でき、終えた日は変わらない", async () => {
+    const goal = await createGoal();
+    const archived = await repos.goals.archive(goal.id);
+    const removed = await repos.goals.remove(goal.id);
+    expect(removed.archivedAt).toBe(archived.archivedAt);
+    expect(removed.deletedAt).not.toBeNull();
+  });
+
   it("目標の導入前の習慣は「これまでの習慣」にまとめる", async () => {
     data.set(
       LOCAL_STORAGE_KEY,
@@ -278,6 +301,7 @@ describe("関連データ", () => {
       reason: "理由",
       dueDate: null,
       archivedAt: null,
+      deletedAt: null,
     });
     expect(goals.find((goal) => goal.id === UNSORTED_GOAL_ID)).toMatchObject({
       name: "これまでの習慣",

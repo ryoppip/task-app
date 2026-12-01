@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Flag, Pencil, Plus } from "lucide-react";
+import { CalendarDays, Flag, Pencil, Plus, Trash2 } from "lucide-react";
 import { HabitCard } from "@/components/habits/habit-card";
 import { HabitPresets } from "@/components/habits/habit-presets";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ interface GoalCardProps {
   onArchiveHabit: (habit: Habit) => void;
   onEdit: (goal: Goal) => void;
   onArchive: (goal: Goal) => void;
+  onDelete: (goal: Goal) => void;
 }
 
 const TEXT_BUTTON =
@@ -47,6 +48,7 @@ export function GoalCard({
   onArchiveHabit,
   onEdit,
   onArchive,
+  onDelete,
 }: GoalCardProps) {
   const week = getWeekProgress(allHabits, logs, startOfWeek(today));
   const due = dueLabel(goal.dueDate, today);
@@ -62,7 +64,7 @@ export function GoalCard({
       aria-labelledby={headingId}
       className="rounded-card border border-line bg-card p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-primary-strong">目標</p>
           <h2 id={headingId} className="text-xl font-bold break-words">
@@ -74,7 +76,7 @@ export function GoalCard({
             </p>
           )}
         </div>
-        <div className="-mr-2 flex gap-1">
+        <div className="-ml-3 flex flex-wrap gap-1 sm:-mr-2 sm:ml-0 sm:shrink-0">
           <button
             type="button"
             aria-label={`目標「${goal.name}」を編集`}
@@ -93,16 +95,25 @@ export function GoalCard({
             <Flag aria-hidden className="size-4" />
             終える
           </button>
+          <button
+            type="button"
+            aria-label={`目標「${goal.name}」を削除`}
+            onClick={() => onDelete(goal)}
+            className={TEXT_BUTTON}
+          >
+            <Trash2 aria-hidden className="size-4" />
+            削除
+          </button>
         </div>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         {goal.dueDate && due && (
-          <p className="inline-flex items-center gap-1.5">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <CalendarDays aria-hidden className="size-4 text-muted" />
-            <span className="text-muted">期限 {formatDateLabel(goal.dueDate)}</span>
-            <b className={goal.dueDate < today ? "text-danger" : ""}>{due}</b>
-            {day && <span className="text-muted">({day})</span>}
+            <span className="whitespace-nowrap text-muted">期限 {formatDateLabel(goal.dueDate)}</span>
+            <b className={`whitespace-nowrap ${goal.dueDate < today ? "text-danger" : ""}`}>{due}</b>
+            {day && <span className="whitespace-nowrap text-muted">({day})</span>}
           </p>
         )}
         {week.rate !== null && (

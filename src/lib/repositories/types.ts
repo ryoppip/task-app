@@ -44,13 +44,20 @@ export interface HabitRepository {
 export interface GoalRepository {
   /** 終えた目標も含む */
   list(): Promise<Goal[]>;
-  create(input: Omit<CreateInput<Goal>, "archivedAt">): Promise<Goal>;
+  create(
+    input: Omit<CreateInput<Goal>, "archivedAt" | "deletedAt">,
+  ): Promise<Goal>;
   update(
     id: string,
-    patch: Omit<UpdateInput<Goal>, "archivedAt">,
+    patch: Omit<UpdateInput<Goal>, "archivedAt" | "deletedAt">,
   ): Promise<Goal>;
   /** 目標を終える。その目標の取り組み中の習慣も一緒にアーカイブする */
   archive(id: string): Promise<Goal>;
+  /**
+   * 目標を削除する。習慣も一緒にアーカイブし、どちらも一覧に出さなくする。
+   * 達成記録と XP は残すので、キャラクターの成長は戻らない
+   */
+  remove(id: string): Promise<Goal>;
 }
 
 /** 1つの習慣の1日分を指す */

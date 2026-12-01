@@ -7,7 +7,7 @@ import {
 import type { CreateInput } from "@/lib/repositories/types";
 import type { Goal } from "./types";
 
-export type GoalInput = Omit<CreateInput<Goal>, "archivedAt">;
+export type GoalInput = Omit<CreateInput<Goal>, "archivedAt" | "deletedAt">;
 
 /**
  * 目標の導入前に作った習慣を、移行のために入れておく目標の ID。

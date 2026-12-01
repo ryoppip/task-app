@@ -1,7 +1,7 @@
 "use client";
 
-import { Plus, Target } from "lucide-react";
-import { useState } from "react";
+import { Plus, Target, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { HabitForm } from "@/components/habits/habit-form";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -25,6 +25,8 @@ type DialogState =
   | { type: "createGoal" }
   | { type: "editGoal"; goal: Goal }
   | { type: "archiveGoal"; goal: Goal }
+  | { type: "deleteGoal"; goal: Goal }
+  | { type: "deleteUnsorted"; habits: Habit[] }
   | { type: "createHabit"; goal: Goal }
   | { type: "editHabit"; habit: Habit }
   | { type: "archiveHabit"; habit: Habit };
@@ -53,7 +55,14 @@ export function GoalsManager() {
       </p>
     );
   }
-  if (!goals || !archivedGoals || !habits || !archivedHabits || !logs || !today) {
+  if (
+    !goals ||
+    !archivedGoals ||
+    !habits ||
+    !archivedHabits ||
+    !logs ||
+    !today
+  ) {
     return <p className="text-sm text-muted">読み込み中…</p>;
   }
 
@@ -134,12 +143,21 @@ export function GoalsManager() {
             today={today}
             isPending={achievement.isPending}
             onToggle={(habit, date) => void achievement.toggle(habit, date)}
-            onAddHabit={(target) => setDialog({ type: "createHabit", goal: target })}
+            onAddHabit={(target) =>
+              setDialog({ type: "createHabit", goal: target })
+            }
             onCreateHabit={habitsState.createHabit}
             onEditHabit={(habit) => setDialog({ type: "editHabit", habit })}
-            onArchiveHabit={(habit) => openConfirm({ type: "archiveHabit", habit })}
+            onArchiveHabit={(habit) =>
+              openConfirm({ type: "archiveHabit", habit })
+            }
             onEdit={(target) => setDialog({ type: "editGoal", goal: target })}
-            onArchive={(target) => openConfirm({ type: "archiveGoal", goal: target })}
+            onArchive={(target) =>
+              openConfirm({ type: "archiveGoal", goal: target })
+            }
+            onDelete={(target) =>
+              openConfirm({ type: "deleteGoal", goal: target })
+            }
           />
         ))
       )}
@@ -150,6 +168,9 @@ export function GoalsManager() {
           goals={goals}
           onMove={habitsState.moveHabit}
           onArchive={(habit) => openConfirm({ type: "archiveHabit", habit })}
+          onArchiveAll={() =>
+            openConfirm({ type: "deleteUnsorted", habits: unsortedHabits })
+          }
         />
       )}
 
@@ -160,7 +181,10 @@ export function GoalsManager() {
           </summary>
           <ul className="mt-3 divide-y divide-line text-sm">
             {deletedHabits.map((habit) => (
-              <li key={habit.id} className="flex flex-wrap justify-between gap-x-3 py-2">
+              <li
+                key={habit.id}
+                className="flex flex-wrap justify-between gap-x-3 py-2"
+              >
                 <span>{habit.name}</span>
                 <span className="text-muted">
                   {dateOf(habit.archivedAt)}に削除・記録{logCount([habit.id])}回
@@ -182,19 +206,29 @@ export function GoalsManager() {
                 (habit) => habit.goalId === goal.id,
               );
               return (
-                <li key={goal.id} className="py-2">
-                  <div className="flex flex-wrap justify-between gap-x-3">
-                    <span className="font-medium">{goal.name}</span>
-                    <span className="text-muted">
-                      {dateOf(goal.archivedAt)}に終了・記録
-                      {logCount(goalHabits.map((habit) => habit.id))}回
-                    </span>
+                <li key={goal.id} className="flex items-center gap-2 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap justify-between gap-x-3">
+                      <span className="font-medium">{goal.name}</span>
+                      <span className="text-muted">
+                        {dateOf(goal.archivedAt)}に終了・記録
+                        {logCount(goalHabits.map((habit) => habit.id))}回
+                      </span>
+                    </div>
+                    {goalHabits.length > 0 && (
+                      <p className="text-xs text-muted">
+                        習慣: {goalHabits.map((habit) => habit.name).join("、")}
+                      </p>
+                    )}
                   </div>
-                  {goalHabits.length > 0 && (
-                    <p className="text-xs text-muted">
-                      習慣: {goalHabits.map((habit) => habit.name).join("、")}
-                    </p>
-                  )}
+                  <button
+                    type="button"
+                    aria-label={`終えた目標「${goal.name}」を削除`}
+                    onClick={() => openConfirm({ type: "deleteGoal", goal })}
+                    className="grid size-11 shrink-0 place-items-center rounded-control text-muted hover:bg-background hover:text-foreground"
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                  </button>
                 </li>
               );
             })}
@@ -242,7 +276,8 @@ export function GoalsManager() {
           <>
             {habitDialog.type === "createHabit" && (
               <p className="mb-4 text-sm text-muted">
-                「{habitDialog.goal.name}」を達成するために、続けたいことを決めましょう。
+                「{habitDialog.goal.name}
+                」を達成するために、続けたいことを決めましょう。
               </p>
             )}
             <HabitForm
@@ -251,7 +286,9 @@ export function GoalsManager() {
                   ? habitDialog.habit.id
                   : `new-${habitDialog.goal.id}`
               }
-              initial={habitDialog.type === "editHabit" ? habitDialog.habit : null}
+              initial={
+                habitDialog.type === "editHabit" ? habitDialog.habit : null
+              }
               goals={goals}
               defaultGoalId={
                 habitDialog.type === "editHabit"
@@ -314,7 +351,66 @@ export function GoalsManager() {
           />
         )}
       </Dialog>
+
+      <Dialog
+        open={dialog.type === "deleteGoal"}
+        title="目標を削除"
+        onClose={close}
+      >
+        {dialog.type === "deleteGoal" && (
+          <ConfirmBody
+            message={`目標「${dialog.goal.name}」を削除しますか?`}
+            note={
+              <DeleteGoalNote
+                habitCount={
+                  habits.filter((habit) => habit.goalId === dialog.goal.id)
+                    .length
+                }
+              />
+            }
+            error={confirmError}
+            confirmLabel="削除する"
+            onCancel={close}
+            onConfirm={() =>
+              confirm(() => goalsState.removeGoal(dialog.goal.id))
+            }
+          />
+        )}
+      </Dialog>
+
+      <Dialog
+        open={dialog.type === "deleteUnsorted"}
+        title="習慣をまとめて削除"
+        onClose={close}
+      >
+        {dialog.type === "deleteUnsorted" && (
+          <ConfirmBody
+            message={`目標が決まっていない習慣${dialog.habits.length}個をすべて削除しますか?`}
+            note="一覧からは消えますが、これまでの記録と獲得した XP はそのまま残ります。"
+            error={confirmError}
+            confirmLabel="すべて削除する"
+            onCancel={close}
+            onConfirm={() =>
+              confirm(async () => {
+                for (const habit of dialog.habits) {
+                  await habitsState.archiveHabit(habit.id);
+                }
+              })
+            }
+          />
+        )}
+      </Dialog>
     </div>
+  );
+}
+
+function DeleteGoalNote({ habitCount }: { habitCount: number }) {
+  return (
+    <>
+      {habitCount > 0 && `この目標の習慣${habitCount}個も一緒に消えます。`}
+      元に戻せません。これまでの記録と獲得した
+      XP、キャラクターの成長は残ります。
+    </>
   );
 }
 
@@ -327,7 +423,7 @@ function ConfirmBody({
   onConfirm,
 }: {
   message: string;
-  note: string;
+  note: ReactNode;
   error: string | null;
   confirmLabel: string;
   onCancel: () => void;

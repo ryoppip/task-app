@@ -100,6 +100,8 @@ export interface Goal extends Entity {
   dueDate: DateKey | null;
   /** 目標を終えた日時。null なら取り組み中 */
   archivedAt: Timestamp | null;
+  /** 削除した日時。削除した目標はどこにも表示しない(記録と XP は残す) */
+  deletedAt: Timestamp | null;
 }
 
 export type TaskPriority = "high" | "medium" | "low";
