@@ -18,7 +18,7 @@ import { toErrorMessage } from "@/lib/repositories/errors";
 import { GoalCard } from "./goal-card";
 import { GoalForm } from "./goal-form";
 import { UnsortedHabits } from "./unsorted-habits";
-import { UNSORTED_GOAL_ID } from "@/lib/domain/goal";
+import { pickNewCharacter, UNSORTED_GOAL_ID } from "@/lib/domain/goal";
 
 type DialogState =
   | { type: "closed" }
@@ -246,6 +246,7 @@ export function GoalsManager() {
             key={goalDialog.type === "editGoal" ? goalDialog.goal.id : "new"}
             initial={goalDialog.type === "editGoal" ? goalDialog.goal : null}
             today={today}
+            newCharacterId={pickNewCharacter(goals)}
             startDate={
               goalDialog.type === "editGoal"
                 ? toDateKey(new Date(goalDialog.goal.createdAt))

@@ -8,7 +8,8 @@ import {
   DEFAULT_GROWTH_PERIOD,
   isGrowthPeriod,
 } from "@/lib/domain/growth";
-import { UNSORTED_GOAL_ID } from "@/lib/domain/goal";
+import { matchGoalPeriod, UNSORTED_GOAL_ID } from "@/lib/domain/goal";
+import { toDateKey } from "@/lib/date/date-key";
 import type {
   Challenge,
   DailyReview,
@@ -87,13 +88,29 @@ function parseState(raw: string): LocalDatabaseState {
         : DEFAULT_GROWTH_PERIOD,
     };
   }
-  merged.goals = merged.goals.map(normalizeGoal);
+  const defaults: GoalCharacter = {
+    characterId: merged.profile?.characterId ?? DEFAULT_CHARACTER_ID,
+    bodyType: merged.profile?.bodyType ?? DEFAULT_BODY_TYPE,
+    growthPeriod: merged.profile?.growthPeriod ?? DEFAULT_GROWTH_PERIOD,
+  };
+  merged.goals = merged.goals.map((goal) => normalizeGoal(goal, defaults));
   assignUnsortedHabits(merged);
   return merged;
 }
 
-/** 目標の形式を変える前に保存された目標(description・category など)を今の形にする */
-function normalizeGoal(goal: Goal): Goal {
+type GoalCharacter = Pick<Goal, "characterId" | "bodyType" | "growthPeriod">;
+
+/**
+ * 目標の形式を変える前に保存された目標(description・category など)を今の形にする。
+ * キャラクターがない目標は、それまでの全体設定(defaults)を引き継ぐ。
+ * 成長期間は、期限が30〜180日の期間にちょうど当たればその日数にする
+ */
+function normalizeGoal(goal: Goal, defaults: GoalCharacter): Goal {
+  const dueDate = typeof goal.dueDate === "string" ? goal.dueDate : null;
+  const periodFromDue = matchGoalPeriod(
+    toDateKey(new Date(goal.createdAt)),
+    dueDate,
+  );
   const legacy: Partial<Record<string, unknown>> = { ...goal };
   const reason = typeof goal.reason === "string" ? goal.reason : legacy.description;
   return {
@@ -102,7 +119,16 @@ function normalizeGoal(goal: Goal): Goal {
     updatedAt: goal.updatedAt,
     name: goal.name,
     reason: typeof reason === "string" ? reason : "",
-    dueDate: typeof goal.dueDate === "string" ? goal.dueDate : null,
+    dueDate,
+    characterId: isCharacterId(goal.characterId)
+      ? goal.characterId
+      : defaults.characterId,
+    bodyType: isBodyType(goal.bodyType) ? goal.bodyType : defaults.bodyType,
+    growthPeriod: isGrowthPeriod(goal.growthPeriod)
+      ? goal.growthPeriod
+      : isGrowthPeriod(periodFromDue)
+        ? periodFromDue
+        : defaults.growthPeriod,
     archivedAt: typeof goal.archivedAt === "string" ? goal.archivedAt : null,
     deletedAt: typeof goal.deletedAt === "string" ? goal.deletedAt : null,
   };
@@ -125,6 +151,9 @@ function assignUnsortedHabits(state: LocalDatabaseState): void {
       name: "これまでの習慣",
       reason: "",
       dueDate: null,
+      characterId: DEFAULT_CHARACTER_ID,
+      bodyType: DEFAULT_BODY_TYPE,
+      growthPeriod: DEFAULT_GROWTH_PERIOD,
       archivedAt: null,
       deletedAt: null,
     });

@@ -2,7 +2,15 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
+import type { CharacterId } from "@/lib/character/characters";
+import {
+  getFinalStage,
+  GROWTH_PERIODS,
+  type GrowthPeriod,
+} from "@/lib/domain/growth";
+import { CharacterChooser } from "./character-chooser";
 import type { DateKey } from "@/lib/date/date-key";
 import { formatDateLabel } from "@/lib/date/format";
 import {
@@ -26,13 +34,21 @@ interface GoalFormProps {
   today: DateKey;
   /** 期間の1日目。新しい目標なら今日、編集なら目標を作った日 */
   startDate: DateKey;
+  /** 新しい目標で最初に選んでおくキャラクター */
+  newCharacterId: CharacterId;
   submitLabel: string;
   onSubmit: (input: GoalInput) => Promise<void>;
   onCancel: () => void;
 }
 
 /** 期限の決め方: 期限なし / 期間(日数) / 日付で指定 */
-type DueMode = "none" | number | "date";
+type DueMode = "none" | GrowthPeriod | "date";
+
+const GROWTH_PERIOD_OPTIONS = GROWTH_PERIODS.map((days) => ({
+  value: days,
+  label: `${days}日`,
+  hint: getFinalStage(days).labels.slim,
+}));
 
 const CHIP_CLASS =
   "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-control border px-3 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-strong";
@@ -41,6 +57,7 @@ export function GoalForm({
   initial,
   today,
   startDate,
+  newCharacterId,
   submitLabel,
   onSubmit,
   onCancel,
@@ -49,12 +66,17 @@ export function GoalForm({
   const [draft, setDraft] = useState<GoalDraft>(() =>
     initial
       ? toGoalDraft(initial)
-      : { ...createEmptyGoalDraft(), dueDate: dueDateForPeriod(startDate, 30) },
+      : {
+          ...createEmptyGoalDraft(newCharacterId),
+          dueDate: dueDateForPeriod(startDate, 30),
+          growthPeriod: 30,
+        },
   );
   const [dueMode, setDueMode] = useState<DueMode>(() => {
     const dueDate = initial?.dueDate ?? null;
     if (dueDate === null) return initial ? "none" : 30;
-    return matchGoalPeriod(startDate, dueDate) ?? "date";
+    const period = matchGoalPeriod(startDate, dueDate);
+    return GROWTH_PERIODS.find((days) => days === period) ?? "date";
   });
   const [errors, setErrors] = useState<GoalDraftErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -69,7 +91,8 @@ export function GoalForm({
     setDueMode(mode);
     if (mode === "none") update({ dueDate: "" });
     else if (typeof mode === "number") {
-      update({ dueDate: dueDateForPeriod(startDate, mode) });
+      // 期間を選ぶと、キャラクターもその日数で最終形まで育つ
+      update({ dueDate: dueDateForPeriod(startDate, mode), growthPeriod: mode });
     }
   }
 
@@ -211,6 +234,26 @@ export function GoalForm({
           </>
         )}
       </fieldset>
+
+      {typeof dueMode === "number" ? (
+        <p className="rounded-control bg-background px-3 py-2 text-sm">
+          キャラクターは{dueMode}日で「
+          <b>{getFinalStage(dueMode).labels.slim}</b>」まで育ちます。
+        </p>
+      ) : (
+        <SegmentedControl
+          legend="キャラクターが最終形になるまで"
+          options={GROWTH_PERIOD_OPTIONS}
+          value={draft.growthPeriod}
+          onChange={(growthPeriod) => update({ growthPeriod })}
+        />
+      )}
+
+      <CharacterChooser
+        characterId={draft.characterId}
+        bodyType={draft.bodyType}
+        onChange={update}
+      />
 
       {saveError && (
         <p role="alert" className="text-sm text-danger">

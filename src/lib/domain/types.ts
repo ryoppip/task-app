@@ -31,9 +31,9 @@ export interface Target {
 
 export interface Profile extends Entity {
   displayName: string;
+  /** 以下3つは目標ごとのキャラクターの導入前の設定。既存の目標を移行するときの初期値にだけ使う */
   characterId: CharacterId;
   bodyType: BodyType;
-  /** 成長の期間。期間ごとに最終形が決まる(30日: がっちり 〜 180日: ゴリマッチョ) */
   growthPeriod: GrowthPeriod;
 }
 
@@ -98,6 +98,11 @@ export interface Goal extends Entity {
   reason: string;
   /** 期限(任意) */
   dueDate: DateKey | null;
+  /** この目標と一緒に育つキャラクター。この目標の習慣を達成した日数で育つ */
+  characterId: CharacterId;
+  bodyType: BodyType;
+  /** キャラクターの成長期間。期間ごとに最終形が決まる(30日: がっちり 〜 180日: ゴリマッチョ) */
+  growthPeriod: GrowthPeriod;
   /** 目標を終えた日時。null なら取り組み中 */
   archivedAt: Timestamp | null;
   /** 削除した日時。削除した目標はどこにも表示しない(記録と XP は残す) */

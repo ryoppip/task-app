@@ -35,7 +35,14 @@ async function totalXp(): Promise<number> {
 }
 
 function createGoal(name = "体を引き締める") {
-  return repos.goals.create({ name, reason: "", dueDate: null });
+  return repos.goals.create({
+    name,
+    reason: "",
+    dueDate: null,
+    characterId: "kiwi",
+    bodyType: "slim",
+    growthPeriod: 90,
+  });
 }
 
 async function createHabit(xp = 50, goalId?: string) {
@@ -255,6 +262,40 @@ describe("関連データ", () => {
     expect(removed.deletedAt).not.toBeNull();
   });
 
+  it("キャラクターのない目標は、全体設定と期限から引き継ぐ", async () => {
+    const t = "2026-11-01T00:00:00.000Z";
+    const base = { createdAt: t, updatedAt: t, reason: "", archivedAt: null };
+    data.set(
+      LOCAL_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        state: {
+          profile: {
+            id: "p",
+            createdAt: t,
+            updatedAt: t,
+            displayName: "",
+            characterId: "panda",
+            bodyType: "chubby",
+            growthPeriod: 180,
+          },
+          goals: [
+            { ...base, id: "a", name: "期限なし", dueDate: null },
+            // 11月1日を1日目として60日間
+            { ...base, id: "b", name: "60日", dueDate: "2026-12-30" },
+          ],
+        },
+      }),
+    );
+    const goals = await repos.goals.list();
+    expect(goals[0]).toMatchObject({
+      characterId: "panda",
+      bodyType: "chubby",
+      growthPeriod: 180,
+    });
+    expect(goals[1]).toMatchObject({ characterId: "panda", growthPeriod: 60 });
+  });
+
   it("目標の導入前の習慣は「これまでの習慣」にまとめる", async () => {
     data.set(
       LOCAL_STORAGE_KEY,
@@ -300,6 +341,9 @@ describe("関連データ", () => {
       name: "古い目標",
       reason: "理由",
       dueDate: null,
+      characterId: "shimaenaga",
+      bodyType: "slim",
+      growthPeriod: 90,
       archivedAt: null,
       deletedAt: null,
     });

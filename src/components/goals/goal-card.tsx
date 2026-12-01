@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { startOfWeek, toDateKey, type DateKey } from "@/lib/date/date-key";
 import { formatDateLabel } from "@/lib/date/format";
-import { dueLabel, goalDayLabel } from "@/lib/domain/goal";
+import { dueLabel, getGoalGrowth, goalDayLabel } from "@/lib/domain/goal";
+import { Character } from "@/components/character/character";
+import { GrowthStageList } from "@/components/character/growth-stage-list";
+import { GrowthInfo } from "./growth-info";
 import { HABIT_PRESETS, type HabitInput } from "@/lib/domain/habit";
 import { getWeekProgress } from "@/lib/domain/schedule";
 import type { Goal, Habit, HabitLog } from "@/lib/domain/types";
@@ -58,6 +61,7 @@ export function GoalCard({
     today,
   );
   const headingId = `goal-${goal.id}`;
+  const growth = getGoalGrowth(goal, allHabits, logs);
 
   return (
     <section
@@ -134,6 +138,33 @@ export function GoalCard({
           />
         </div>
       )}
+
+      <div className="mt-4 rounded-control bg-background p-3 sm:p-4">
+        <div className="grid grid-cols-[6.5rem_1fr] items-center gap-3 sm:grid-cols-[8rem_1fr] sm:gap-5">
+          <Character
+            characterId={goal.characterId}
+            bodyType={goal.bodyType}
+            growth={growth}
+            className="mx-auto h-32 w-auto max-w-full sm:h-40"
+          />
+          <GrowthInfo
+            growth={growth}
+            bodyType={goal.bodyType}
+            goalName={goal.name}
+          />
+        </div>
+        <details className="mt-2">
+          <summary className="rounded-control py-2 text-sm text-muted">
+            成長の段階を見る
+          </summary>
+          <GrowthStageList
+            characterId={goal.characterId}
+            bodyType={goal.bodyType}
+            period={goal.growthPeriod}
+            currentStage={growth.current.stage}
+          />
+        </details>
+      </div>
 
       <div className="mt-5 space-y-3">
         {habits.length > 0 ? (

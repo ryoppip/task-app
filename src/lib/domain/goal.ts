@@ -4,8 +4,23 @@ import {
   isDateKey,
   type DateKey,
 } from "@/lib/date/date-key";
+import {
+  CHARACTERS,
+  DEFAULT_BODY_TYPE,
+  DEFAULT_CHARACTER_ID,
+  type BodyType,
+  type CharacterId,
+} from "@/lib/character/characters";
 import type { CreateInput } from "@/lib/repositories/types";
-import type { Goal } from "./types";
+import {
+  countAchievedDays,
+  DEFAULT_GROWTH_PERIOD,
+  getGrowth,
+  type Growth,
+  GROWTH_PERIODS,
+  type GrowthPeriod,
+} from "./growth";
+import type { Goal, Habit, HabitLog } from "./types";
 
 export type GoalInput = Omit<CreateInput<Goal>, "archivedAt" | "deletedAt">;
 
@@ -23,20 +38,73 @@ export interface GoalDraft {
   name: string;
   reason: string;
   dueDate: string;
+  characterId: CharacterId;
+  bodyType: BodyType;
+  growthPeriod: GrowthPeriod;
 }
 
-export type GoalDraftErrors = Partial<Record<keyof GoalDraft, string>>;
+export type GoalDraftErrors = Partial<
+  Record<"name" | "reason" | "dueDate", string>
+>;
 
 export type GoalDraftResult =
   | { ok: true; value: GoalInput }
   | { ok: false; errors: GoalDraftErrors };
 
-export function createEmptyGoalDraft(): GoalDraft {
-  return { name: "", reason: "", dueDate: "" };
+export function createEmptyGoalDraft(
+  characterId: CharacterId = DEFAULT_CHARACTER_ID,
+): GoalDraft {
+  return {
+    name: "",
+    reason: "",
+    dueDate: "",
+    characterId,
+    bodyType: DEFAULT_BODY_TYPE,
+    growthPeriod: DEFAULT_GROWTH_PERIOD,
+  };
 }
 
 export function toGoalDraft(goal: GoalInput): GoalDraft {
-  return { name: goal.name, reason: goal.reason, dueDate: goal.dueDate ?? "" };
+  return {
+    name: goal.name,
+    reason: goal.reason,
+    dueDate: goal.dueDate ?? "",
+    characterId: goal.characterId,
+    bodyType: goal.bodyType,
+    growthPeriod: goal.growthPeriod,
+  };
+}
+
+/** 新しい目標のキャラクター。ほかの目標とかぶらない子を選ぶ(全員使っていれば最初の子) */
+export function pickNewCharacter(goals: Pick<Goal, "characterId">[]): CharacterId {
+  return (
+    CHARACTERS.find(({ id }) => !goals.some((goal) => goal.characterId === id))
+      ?.id ?? DEFAULT_CHARACTER_ID
+  );
+}
+
+/** 目標のキャラクターの成長 */
+export function getGoalGrowth(
+  goal: Pick<Goal, "id" | "growthPeriod">,
+  habits: Pick<Habit, "id" | "goalId">[],
+  logs: Pick<HabitLog, "habitId" | "logDate">[],
+): Growth {
+  return getGrowth(
+    countGoalAchievedDays(goal.id, habits, logs),
+    goal.growthPeriod,
+  );
+}
+
+/** 目標のキャラクターが育つ日数。この目標の習慣(削除済みも含む)を1つ以上達成した日の数 */
+export function countGoalAchievedDays(
+  goalId: string,
+  habits: Pick<Habit, "id" | "goalId">[],
+  logs: Pick<HabitLog, "habitId" | "logDate">[],
+): number {
+  const habitIds = new Set(
+    habits.filter((habit) => habit.goalId === goalId).map((habit) => habit.id),
+  );
+  return countAchievedDays(logs.filter((log) => habitIds.has(log.habitId)));
 }
 
 /**
@@ -72,11 +140,15 @@ export function validateGoalDraft(
   }
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, value: { name, reason, dueDate } };
+  const { characterId, bodyType, growthPeriod } = draft;
+  return {
+    ok: true,
+    value: { name, reason, dueDate, characterId, bodyType, growthPeriod },
+  };
 }
 
-/** 目標の期間の選択肢(日) */
-export const GOAL_PERIODS = [30, 60, 90, 180] as const;
+/** 目標の期間の選択肢(日)。キャラクターの成長期間と同じで、選ぶと成長期間もそろう */
+export const GOAL_PERIODS = GROWTH_PERIODS;
 
 /** 開始日を1日目として、days 日間の最終日(期限) */
 export function dueDateForPeriod(startDate: DateKey, days: number): DateKey {

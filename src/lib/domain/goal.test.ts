@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  countGoalAchievedDays,
   createEmptyGoalDraft,
+  pickNewCharacter,
   dueDateForPeriod,
   dueLabel,
   goalDayLabel,
@@ -26,7 +28,14 @@ describe("validateGoalDraft", () => {
       }),
     ).toEqual({
       ok: true,
-      value: { name: "体を引き締める", reason: "服を着たい", dueDate: null },
+      value: {
+        name: "体を引き締める",
+        reason: "服を着たい",
+        dueDate: null,
+        characterId: "shimaenaga",
+        bodyType: "slim",
+        growthPeriod: 90,
+      },
     });
   });
 
@@ -62,7 +71,14 @@ describe("validateGoalDraft", () => {
   });
 
   it("保存した値をフォームに戻しても同じになる", () => {
-    const value = { name: "本を読む", reason: "", dueDate: "2027-03-31" };
+    const value = {
+      name: "本を読む",
+      reason: "",
+      dueDate: "2027-03-31",
+      characterId: "cat" as const,
+      bodyType: "chubby" as const,
+      growthPeriod: 60 as const,
+    };
     expect(validateGoalDraft(toGoalDraft(value), { today: TODAY })).toEqual({
       ok: true,
       value,
@@ -73,6 +89,33 @@ describe("validateGoalDraft", () => {
     for (const example of GOAL_EXAMPLES) {
       expect(validateGoalDraft(draft(example), { today: TODAY }).ok).toBe(true);
     }
+  });
+});
+
+describe("目標のキャラクター", () => {
+  it("新しい目標には、まだ使っていない子を選ぶ", () => {
+    expect(pickNewCharacter([])).toBe("shimaenaga");
+    expect(
+      pickNewCharacter([{ characterId: "shimaenaga" }, { characterId: "kiwi" }]),
+    ).toBe("penguin");
+  });
+
+  it("その目標の習慣(削除済みも含む)を達成した日だけ数える", () => {
+    const habits = [
+      { id: "h1", goalId: "g1" },
+      { id: "h2", goalId: "g1" },
+      { id: "h3", goalId: "g2" },
+    ];
+    const logs = [
+      { habitId: "h1", logDate: "2026-11-01" },
+      { habitId: "h2", logDate: "2026-11-01" },
+      { habitId: "h2", logDate: "2026-11-02" },
+      { habitId: "h3", logDate: "2026-11-03" },
+      { habitId: "gone", logDate: "2026-11-04" },
+    ];
+    expect(countGoalAchievedDays("g1", habits, logs)).toBe(2);
+    expect(countGoalAchievedDays("g2", habits, logs)).toBe(1);
+    expect(countGoalAchievedDays("g3", habits, logs)).toBe(0);
   });
 });
 
