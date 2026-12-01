@@ -50,7 +50,7 @@ export function HabitCard({
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-semibold">{habit.name}</h3>
           <p className="text-sm text-muted">
-            {meta.join(" ・ ")} ・ {habit.xp} XP
+            {meta.join(" ・ ")}
           </p>
         </div>
         <HabitCheckButton

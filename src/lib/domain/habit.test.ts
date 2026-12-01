@@ -4,6 +4,7 @@ import {
   createEmptyDraft,
   frequencyLabel,
   HABIT_PRESETS,
+  HABIT_XP,
   toDraft,
   validateHabitDraft,
   type HabitDraft,
@@ -20,7 +21,7 @@ describe("validateHabitDraft", () => {
   it("正しい入力を保存用の値に変換する", () => {
     expect(
       validateHabitDraft(
-        draft({ name: "  読書  ", xp: "15", targetValue: "20" }),
+        draft({ name: "  読書  ", targetValue: "20" }),
       ),
     ).toEqual({
       ok: true,
@@ -28,7 +29,7 @@ describe("validateHabitDraft", () => {
         goalId: "goal-1",
         name: "読書",
         category: "fitness",
-        xp: 15,
+        xp: 10,
         frequency: { type: "daily" },
         target: { value: 20, unit: "minutes" },
         icon: "circle-check",
@@ -39,10 +40,6 @@ describe("validateHabitDraft", () => {
   it.each<[Partial<HabitDraft>, keyof HabitDraftErrors]>([
     [{ name: " " }, "name"],
     [{ name: "あ".repeat(31) }, "name"],
-    [{ xp: "0" }, "xp"],
-    [{ xp: "1001" }, "xp"],
-    [{ xp: "1.5" }, "xp"],
-    [{ xp: "" }, "xp"],
     [{ frequencyType: "weekdays", weekdays: [] }, "weekdays"],
     [{ frequencyType: "weekly", weeklyTimes: "7" }, "weeklyTimes"],
     [{ targetValue: "-3" }, "targetValue"],
@@ -60,6 +57,13 @@ describe("validateHabitDraft", () => {
       type: "weekdays",
       days: [1, 5, 0],
     });
+  });
+
+  it("XP は入力せず、新しい習慣は10、既存の習慣は今の値を保つ", () => {
+    expect(createEmptyDraft("g").xp).toBe(HABIT_XP);
+    const existing = { ...HABIT_PRESETS[0]!, goalId: "g", xp: 50 };
+    const result = validateHabitDraft(toDraft(existing));
+    expect(result.ok && result.value.xp).toBe(50);
   });
 
   it("目標(goalId)は必須", () => {

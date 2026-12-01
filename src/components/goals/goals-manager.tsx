@@ -252,11 +252,6 @@ export function GoalsManager() {
                 close();
               }}
             />
-            {habitDialog.type === "editHabit" && (
-              <p className="mt-3 text-xs text-muted">
-                XP を変えても、これまでに獲得した XP は変わりません。
-              </p>
-            )}
           </>
         )}
       </Dialog>

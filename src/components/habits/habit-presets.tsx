@@ -46,7 +46,7 @@ export function HabitPresets({ goalId, habits, onAdd }: HabitPresetsProps) {
     <div>
       <p className="text-sm font-medium">おすすめの習慣</p>
       <p className="text-xs text-muted">
-        そのまま追加できます。XP や頻度はあとから変えられます。
+        そのまま追加できます。頻度などはあとから変えられます。
       </p>
       {error && (
         <p role="alert" className="mt-2 text-sm text-danger">
@@ -63,7 +63,6 @@ export function HabitPresets({ goalId, habits, onAdd }: HabitPresetsProps) {
                 {[
                   frequencyLabel(preset.frequency),
                   preset.target && targetLabel(preset.target),
-                  `${preset.xp} XP`,
                 ]
                   .filter(Boolean)
                   .join(" ・ ")}

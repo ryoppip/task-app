@@ -10,7 +10,6 @@ import {
   toDraft,
   validateHabitDraft,
   WEEKDAYS,
-  XP_RANGE,
   type HabitDraft,
   type HabitDraftErrors,
   type HabitInput,
@@ -167,7 +166,7 @@ export function HabitForm({
         onChange={(event) => update({ name: event.target.value })}
       />
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="sm:max-w-xs">
         <div>
           <label htmlFor={`${id}-category`} className="mb-1.5 block text-sm font-medium">
             カテゴリー
@@ -187,15 +186,6 @@ export function HabitForm({
             ))}
           </select>
         </div>
-        <TextField
-          label="1回でもらえる XP"
-          inputMode="numeric"
-          value={draft.xp}
-          error={errors.xp}
-          min={XP_RANGE.min}
-          max={XP_RANGE.max}
-          onChange={(event) => update({ xp: event.target.value })}
-        />
       </div>
 
       <fieldset>

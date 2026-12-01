@@ -47,7 +47,8 @@ export function targetLabel(target: Target): string {
   return target.unit === "minutes" ? `${target.value}分` : `${target.value}回`;
 }
 
-export const XP_RANGE = { min: 1, max: 1000 } as const;
+/** 1回の達成でもらえる XP。習慣ごとには設定しない */
+export const HABIT_XP = 10;
 export const NAME_MAX_LENGTH = 30;
 export const WEEKLY_TIMES_RANGE = { min: 1, max: 6 } as const;
 export const TARGET_RANGE = { min: 1, max: 999 } as const;
@@ -57,7 +58,8 @@ export interface HabitDraft {
   goalId: string;
   name: string;
   category: Category;
-  xp: string;
+  /** 入力欄はない。新しい習慣は HABIT_XP、既存の習慣は今の値をそのまま保つ */
+  xp: number;
   frequencyType: Frequency["type"];
   weekdays: Weekday[];
   weeklyTimes: string;
@@ -67,7 +69,7 @@ export interface HabitDraft {
 }
 
 export type HabitDraftErrors = Partial<
-  Record<"goalId" | "name" | "xp" | "weekdays" | "weeklyTimes" | "targetValue", string>
+  Record<"goalId" | "name" | "weekdays" | "weeklyTimes" | "targetValue", string>
 >;
 
 export type HabitDraftResult =
@@ -79,7 +81,7 @@ export function createEmptyDraft(goalId: string): HabitDraft {
     goalId,
     name: "",
     category: "fitness",
-    xp: "10",
+    xp: HABIT_XP,
     frequencyType: "daily",
     weekdays: [1, 3, 5],
     weeklyTimes: "3",
@@ -95,7 +97,7 @@ export function toDraft(habit: HabitInput): HabitDraft {
     goalId: habit.goalId,
     name: habit.name,
     category: habit.category,
-    xp: String(habit.xp),
+    xp: habit.xp,
     frequencyType: frequency.type,
     weekdays: frequency.type === "weekdays" ? frequency.days : [1, 3, 5],
     weeklyTimes: frequency.type === "weekly" ? String(frequency.times) : "3",
@@ -127,10 +129,6 @@ export function validateHabitDraft(draft: HabitDraft): HabitDraftResult {
     errors.name = `習慣名は${NAME_MAX_LENGTH}文字以内で入力してください。`;
   }
 
-  const xp = parseInteger(draft.xp, XP_RANGE);
-  if (xp === null) {
-    errors.xp = `${XP_RANGE.min}〜${XP_RANGE.max}の整数で入力してください。`;
-  }
 
   let frequency: Frequency = { type: "daily" };
   if (draft.frequencyType === "weekdays") {
@@ -157,7 +155,7 @@ export function validateHabitDraft(draft: HabitDraft): HabitDraftResult {
     }
   }
 
-  if (Object.keys(errors).length > 0 || xp === null) {
+  if (Object.keys(errors).length > 0) {
     return { ok: false, errors };
   }
   return {
@@ -166,7 +164,7 @@ export function validateHabitDraft(draft: HabitDraft): HabitDraftResult {
       goalId: draft.goalId,
       name,
       category: draft.category,
-      xp,
+      xp: draft.xp,
       frequency,
       target,
       icon: draft.icon,
@@ -179,7 +177,7 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
   {
     name: "筋トレ・ジム",
     category: "fitness",
-    xp: 50,
+    xp: HABIT_XP,
     frequency: { type: "weekly", times: 3 },
     target: null,
     icon: "dumbbell",
@@ -187,7 +185,7 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
   {
     name: "プログラミング学習",
     category: "learning",
-    xp: 30,
+    xp: HABIT_XP,
     frequency: { type: "daily" },
     target: { value: 30, unit: "minutes" },
     icon: "code",
@@ -195,7 +193,7 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
   {
     name: "ブログ更新",
     category: "work",
-    xp: 30,
+    xp: HABIT_XP,
     frequency: { type: "weekly", times: 1 },
     target: null,
     icon: "pen-line",
@@ -203,7 +201,7 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
   {
     name: "読書",
     category: "reading",
-    xp: 10,
+    xp: HABIT_XP,
     frequency: { type: "daily" },
     target: { value: 15, unit: "minutes" },
     icon: "book-open",
@@ -211,7 +209,7 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
   {
     name: "ストレッチ",
     category: "fitness",
-    xp: 10,
+    xp: HABIT_XP,
     frequency: { type: "daily" },
     target: null,
     icon: "person-standing",
