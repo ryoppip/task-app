@@ -80,7 +80,7 @@ function GrowthContent({ summary, profile }: GrowthContentProps) {
                   あと <b>{growth.daysToNext}日</b> で「{growth.next.labels[bodyType]}」
                 </>
               ) : (
-                "最終段階に到達しました"
+                `最終形の「${growth.final.labels[bodyType]}」に到達しました`
               )}
             </p>
             <ProgressBar

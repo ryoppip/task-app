@@ -1,9 +1,9 @@
 import type { BodyType } from "@/lib/character/characters";
 import type { HabitLog } from "./types";
 
-export type GrowthStage = 1 | 2 | 3 | 4;
+export type GrowthStage = 1 | 2 | 3 | 4 | 5;
 
-/** ゴリマッチョになるまでの日数の選択肢 */
+/** 成長の期間の選択肢。期間が長いほど、最終形がたくましくなる */
 export const GROWTH_PERIODS = [30, 60, 90, 180] as const;
 export type GrowthPeriod = (typeof GROWTH_PERIODS)[number];
 export const DEFAULT_GROWTH_PERIOD: GrowthPeriod = 90;
@@ -12,34 +12,52 @@ export function isGrowthPeriod(value: unknown): value is GrowthPeriod {
   return GROWTH_PERIODS.some((period) => period === value);
 }
 
+/** 期間ごとの最終段階 */
+const FINAL_STAGE: Record<GrowthPeriod, GrowthStage> = {
+  30: 2,
+  60: 3,
+  90: 4,
+  180: 5,
+};
+
 export interface GrowthStageInfo {
   stage: GrowthStage;
   /** スタートの体型ごとの段階名 */
   labels: Record<BodyType, string>;
   /** この段階になる累計達成日数 */
   minDays: number;
+  /** この段階の体型(0 = スタート、1 = ゴリマッチョ) */
+  bodyProgress: number;
 }
 
-/** 各段階の名前と、期間のうちどこから始まるか(0〜1) */
-const STAGE_DEFINITIONS: readonly (Omit<GrowthStageInfo, "minDays"> & {
-  ratio: number;
-})[] = [
-  { stage: 1, labels: { slim: "ガリガリ", chubby: "ぽってり" }, ratio: 0 },
-  { stage: 2, labels: { slim: "細マッチョ", chubby: "がっちり" }, ratio: 1 / 3 },
-  { stage: 3, labels: { slim: "マッチョ", chubby: "マッチョ" }, ratio: 2 / 3 },
-  {
-    stage: 4,
-    labels: { slim: "ゴリマッチョ", chubby: "ゴリマッチョ" },
-    ratio: 1,
-  },
+/** 全段階の名前と体型。期間に応じて、このうち最終段階までを使う */
+const STAGE_DEFINITIONS: readonly Omit<GrowthStageInfo, "minDays">[] = [
+  { stage: 1, labels: { slim: "ガリガリ", chubby: "ぽってり" }, bodyProgress: 0 },
+  { stage: 2, labels: same("がっちり"), bodyProgress: 0.25 },
+  { stage: 3, labels: same("細マッチョ"), bodyProgress: 0.5 },
+  { stage: 4, labels: same("マッチョ"), bodyProgress: 0.75 },
+  { stage: 5, labels: same("ゴリマッチョ"), bodyProgress: 1 },
 ];
 
-/** 期間を3等分した節目で、4つの段階を作る */
+function same(label: string): Record<BodyType, string> {
+  return { slim: label, chubby: label };
+}
+
+/** 期間内の段階。スタートから最終段階までを、期間を等分した節目で進む */
 export function getGrowthStages(period: GrowthPeriod): GrowthStageInfo[] {
-  return STAGE_DEFINITIONS.map(({ ratio, ...stage }) => ({
+  const stages = STAGE_DEFINITIONS.slice(0, FINAL_STAGE[period]);
+  const steps = stages.length - 1;
+  return stages.map((stage, index) => ({
     ...stage,
-    minDays: Math.round(period * ratio),
+    minDays: Math.round((period * index) / steps),
   }));
+}
+
+/** 期間で到達する最終段階 */
+export function getFinalStage(period: GrowthPeriod): GrowthStageInfo {
+  const final = getGrowthStages(period).at(-1);
+  if (!final) throw new Error("成長段階が定義されていません");
+  return final;
 }
 
 export interface Growth {
@@ -48,10 +66,12 @@ export interface Growth {
   current: GrowthStageInfo;
   /** 最終段階なら null */
   next: GrowthStageInfo | null;
+  /** この期間で到達する最終段階 */
+  final: GrowthStageInfo;
   daysToNext: number;
   /** 今の段階に入ってから次の段階までの進み具合(0〜1) */
   stageProgress: number;
-  /** 体型の変化量(0 = 初期、1 = 最終段階)。達成日数に応じて連続的に変わる */
+  /** 体型の変化量(0 = スタート、1 = ゴリマッチョ)。達成日数に応じて連続的に変わる */
   bodyProgress: number;
 }
 
@@ -60,14 +80,16 @@ export function countAchievedDays(logs: Pick<HabitLog, "logDate">[]): number {
   return new Set(logs.map((log) => log.logDate)).size;
 }
 
+/** 累計達成日数での体型。期間の日数で最終段階の体型になり、それ以上は変わらない */
 export function toBodyProgress(
   achievedDays: number,
   period: GrowthPeriod,
 ): number {
-  return Math.min(1, Math.max(0, achievedDays / period));
+  const ratio = Math.min(1, Math.max(0, achievedDays / period));
+  return ratio * getFinalStage(period).bodyProgress;
 }
 
-/** 成長段階の判定。基準を変えるときは、この関数と STAGE_DEFINITIONS だけを直す */
+/** 成長段階の判定。基準を変えるときは、この関数と STAGE_DEFINITIONS・FINAL_STAGE だけを直す */
 export function getGrowth(achievedDays: number, period: GrowthPeriod): Growth {
   const stages = getGrowthStages(period);
   const first = stages[0];
@@ -82,6 +104,7 @@ export function getGrowth(achievedDays: number, period: GrowthPeriod): Growth {
     period,
     current,
     next,
+    final: getFinalStage(period),
     daysToNext: next ? next.minDays - achievedDays : 0,
     stageProgress: next
       ? (achievedDays - current.minDays) / (next.minDays - current.minDays)

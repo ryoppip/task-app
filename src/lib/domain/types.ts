@@ -33,7 +33,7 @@ export interface Profile extends Entity {
   displayName: string;
   characterId: CharacterId;
   bodyType: BodyType;
-  /** ゴリマッチョになるまでの日数 */
+  /** 成長の期間。期間ごとに最終形が決まる(30日: がっちり 〜 180日: ゴリマッチョ) */
   growthPeriod: GrowthPeriod;
 }
 

@@ -28,7 +28,7 @@ export function CharacterSection() {
           </div>
           <GrowthSettings profile={profile} />
           <p className="text-xs text-muted">
-            日数や体型を変えても、これまでの記録はそのままです。体型と「あと◯日」の表示だけが変わります。
+            期間が長いほど、最終形がたくましくなります。期間や体型を変えても、これまでの記録はそのままです。
           </p>
         </div>
       ) : error ? (

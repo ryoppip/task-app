@@ -2,7 +2,8 @@ import { useId } from "react";
 
 interface SegmentedControlProps<T extends string | number> {
   legend: string;
-  options: readonly { value: T; label: string }[];
+  /** hint は選択肢の下に小さく添える補足 */
+  options: readonly { value: T; label: string; hint?: string }[];
   value: T;
   disabled?: boolean;
   onChange: (value: T) => void;
@@ -27,7 +28,7 @@ export function SegmentedControl<T extends string | number>({
           return (
             <label
               key={option.value}
-              className={`flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-[calc(var(--radius-control)-2px)] px-2 text-sm whitespace-nowrap transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary-strong ${
+              className={`flex min-h-10 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-[calc(var(--radius-control)-2px)] px-1 py-1 text-sm whitespace-nowrap transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary-strong ${
                 checked
                   ? "bg-card font-semibold text-primary-strong shadow-sm"
                   : "text-muted hover:text-foreground"
@@ -41,6 +42,11 @@ export function SegmentedControl<T extends string | number>({
                 className="sr-only"
               />
               {option.label}
+              {option.hint && (
+                <span className="text-[0.6875rem] leading-tight font-normal">
+                  {option.hint}
+                </span>
+              )}
             </label>
           );
         })}

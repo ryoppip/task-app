@@ -7,7 +7,7 @@ const imageRoot = join(process.cwd(), "public", "character");
 const characterImages = existsSync(imageRoot)
   ? readdirSync(imageRoot, { recursive: true, encoding: "utf8" })
       .map((path) => path.replaceAll("\\", "/"))
-      .filter((path) => /^[a-z]+\/[a-z]+\/stage-[1-4]\.png$/.test(path))
+      .filter((path) => /^[a-z]+\/[a-z]+\/stage-[1-5]\.png$/.test(path))
   : [];
 
 const nextConfig: NextConfig = {
