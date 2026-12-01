@@ -94,7 +94,15 @@ export function HabitForm({
 }: HabitFormProps) {
   const id = useId();
   const [draft, setDraft] = useState<HabitDraft>(() =>
-    initial ? toDraft(initial) : createEmptyDraft(defaultGoalId),
+    initial
+      ? {
+          ...toDraft(initial),
+          // 選べない目標(移行用の入れ物など)のままなら、選び直してもらう
+          goalId: goals.some((goal) => goal.id === initial.goalId)
+            ? initial.goalId
+            : "",
+        }
+      : createEmptyDraft(defaultGoalId),
   );
   const [errors, setErrors] = useState<HabitDraftErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);

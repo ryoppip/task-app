@@ -36,6 +36,17 @@ export function useHabits() {
     [repositories, refresh],
   );
 
+  const moveHabit = useCallback(
+    async (id: string, goalId: string) => {
+      try {
+        await repositories.habits.update(id, { goalId });
+      } finally {
+        await refresh();
+      }
+    },
+    [repositories, refresh],
+  );
+
   const archiveHabit = useCallback(
     async (id: string) => {
       await repositories.habits.archive(id);
@@ -51,6 +62,7 @@ export function useHabits() {
     isLoading,
     createHabit,
     updateHabit,
+    moveHabit,
     archiveHabit,
   };
 }

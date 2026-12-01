@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import type { GoalInput } from "@/lib/domain/goal";
+import { UNSORTED_GOAL_ID, type GoalInput } from "@/lib/domain/goal";
 import type { Goal } from "@/lib/domain/types";
 import { goalsQuery, habitsQuery } from "@/lib/query/queries";
 import { useRepository, useRepositoryQuery } from "./use-repository";
@@ -8,13 +8,14 @@ export function useGoals() {
   const { repositories, queryStore } = useRepository();
   const { data, error, isLoading } = useRepositoryQuery(goalsQuery);
 
-  const { active, archived } = useMemo(
-    () => ({
-      active: data?.filter((goal) => goal.archivedAt === null),
-      archived: data?.filter((goal) => goal.archivedAt !== null),
-    }),
-    [data],
-  );
+  // 移行用の入れ物(UNSORTED_GOAL_ID)は目標として見せない
+  const { active, archived } = useMemo(() => {
+    const goals = data?.filter((goal) => goal.id !== UNSORTED_GOAL_ID);
+    return {
+      active: goals?.filter((goal) => goal.archivedAt === null),
+      archived: goals?.filter((goal) => goal.archivedAt !== null),
+    };
+  }, [data]);
 
   const createGoal = useCallback(
     async (input: GoalInput): Promise<Goal> => {

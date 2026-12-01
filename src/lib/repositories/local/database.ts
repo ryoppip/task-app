@@ -8,6 +8,7 @@ import {
   DEFAULT_GROWTH_PERIOD,
   isGrowthPeriod,
 } from "@/lib/domain/growth";
+import { UNSORTED_GOAL_ID } from "@/lib/domain/goal";
 import type {
   Challenge,
   DailyReview,
@@ -21,8 +22,7 @@ import type {
 import { RepositoryError } from "../errors";
 
 export const LOCAL_STORAGE_KEY = "habit-quest:db";
-/** 目標の導入前に作った習慣をまとめる目標の ID */
-export const UNSORTED_GOAL_ID = "goal-unsorted";
+export { UNSORTED_GOAL_ID } from "@/lib/domain/goal";
 const SCHEMA_VERSION = 1;
 
 export interface LocalDatabaseState {

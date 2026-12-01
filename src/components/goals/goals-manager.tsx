@@ -17,6 +17,8 @@ import type { Goal, Habit } from "@/lib/domain/types";
 import { toErrorMessage } from "@/lib/repositories/errors";
 import { GoalCard } from "./goal-card";
 import { GoalForm } from "./goal-form";
+import { UnsortedHabits } from "./unsorted-habits";
+import { UNSORTED_GOAL_ID } from "@/lib/domain/goal";
 
 type DialogState =
   | { type: "closed" }
@@ -56,7 +58,13 @@ export function GoalsManager() {
   }
 
   const allHabits = [...habits, ...archivedHabits];
-  const activeGoalIds = new Set(goals.map((goal) => goal.id));
+  const unsortedHabits = habits.filter(
+    (habit) => habit.goalId === UNSORTED_GOAL_ID,
+  );
+  const activeGoalIds = new Set([
+    ...goals.map((goal) => goal.id),
+    UNSORTED_GOAL_ID,
+  ]);
   // 目標ごと終えた習慣は「終えた目標」に、それ以外は「削除した習慣」に出す
   const deletedHabits = archivedHabits.filter((habit) =>
     activeGoalIds.has(habit.goalId),
@@ -134,6 +142,15 @@ export function GoalsManager() {
             onArchive={(target) => openConfirm({ type: "archiveGoal", goal: target })}
           />
         ))
+      )}
+
+      {unsortedHabits.length > 0 && (
+        <UnsortedHabits
+          habits={unsortedHabits}
+          goals={goals}
+          onMove={habitsState.moveHabit}
+          onArchive={(habit) => openConfirm({ type: "archiveHabit", habit })}
+        />
       )}
 
       {deletedHabits.length > 0 && (

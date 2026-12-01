@@ -9,6 +9,12 @@ import type { Goal } from "./types";
 
 export type GoalInput = Omit<CreateInput<Goal>, "archivedAt">;
 
+/**
+ * 目標の導入前に作った習慣を、移行のために入れておく目標の ID。
+ * 画面では目標として扱わず、「目標が決まっていない習慣」として目標へ移してもらう
+ */
+export const UNSORTED_GOAL_ID = "goal-unsorted";
+
 export const GOAL_NAME_MAX_LENGTH = 40;
 export const GOAL_REASON_MAX_LENGTH = 200;
 
