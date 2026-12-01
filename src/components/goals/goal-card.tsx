@@ -5,9 +5,9 @@ import { HabitCard } from "@/components/habits/habit-card";
 import { HabitPresets } from "@/components/habits/habit-presets";
 import { Button } from "@/components/ui/button";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { startOfWeek, type DateKey } from "@/lib/date/date-key";
+import { startOfWeek, toDateKey, type DateKey } from "@/lib/date/date-key";
 import { formatDateLabel } from "@/lib/date/format";
-import { dueLabel } from "@/lib/domain/goal";
+import { dueLabel, goalDayLabel } from "@/lib/domain/goal";
 import { HABIT_PRESETS, type HabitInput } from "@/lib/domain/habit";
 import { getWeekProgress } from "@/lib/domain/schedule";
 import type { Goal, Habit, HabitLog } from "@/lib/domain/types";
@@ -50,6 +50,11 @@ export function GoalCard({
 }: GoalCardProps) {
   const week = getWeekProgress(allHabits, logs, startOfWeek(today));
   const due = dueLabel(goal.dueDate, today);
+  const day = goalDayLabel(
+    toDateKey(new Date(goal.createdAt)),
+    goal.dueDate,
+    today,
+  );
   const headingId = `goal-${goal.id}`;
 
   return (
@@ -97,6 +102,7 @@ export function GoalCard({
             <CalendarDays aria-hidden className="size-4 text-muted" />
             <span className="text-muted">期限 {formatDateLabel(goal.dueDate)}</span>
             <b className={goal.dueDate < today ? "text-danger" : ""}>{due}</b>
+            {day && <span className="text-muted">({day})</span>}
           </p>
         )}
         {week.rate !== null && (

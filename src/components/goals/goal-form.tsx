@@ -4,9 +4,13 @@ import { useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import type { DateKey } from "@/lib/date/date-key";
+import { formatDateLabel } from "@/lib/date/format";
 import {
   createEmptyGoalDraft,
+  dueDateForPeriod,
   GOAL_EXAMPLES,
+  GOAL_PERIODS,
+  matchGoalPeriod,
   GOAL_NAME_MAX_LENGTH,
   GOAL_REASON_MAX_LENGTH,
   toGoalDraft,
@@ -20,22 +24,38 @@ import { toErrorMessage } from "@/lib/repositories/errors";
 interface GoalFormProps {
   initial: GoalInput | null;
   today: DateKey;
+  /** 期間の1日目。新しい目標なら今日、編集なら目標を作った日 */
+  startDate: DateKey;
   submitLabel: string;
   onSubmit: (input: GoalInput) => Promise<void>;
   onCancel: () => void;
 }
 
+/** 期限の決め方: 期限なし / 期間(日数) / 日付で指定 */
+type DueMode = "none" | number | "date";
+
+const CHIP_CLASS =
+  "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-control border px-3 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary-strong";
+
 export function GoalForm({
   initial,
   today,
+  startDate,
   submitLabel,
   onSubmit,
   onCancel,
 }: GoalFormProps) {
   const id = useId();
   const [draft, setDraft] = useState<GoalDraft>(() =>
-    initial ? toGoalDraft(initial) : createEmptyGoalDraft(),
+    initial
+      ? toGoalDraft(initial)
+      : { ...createEmptyGoalDraft(), dueDate: dueDateForPeriod(startDate, 30) },
   );
+  const [dueMode, setDueMode] = useState<DueMode>(() => {
+    const dueDate = initial?.dueDate ?? null;
+    if (dueDate === null) return initial ? "none" : 30;
+    return matchGoalPeriod(startDate, dueDate) ?? "date";
+  });
   const [errors, setErrors] = useState<GoalDraftErrors>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -44,6 +64,20 @@ export function GoalForm({
     setDraft((current) => ({ ...current, ...patch }));
     setSaveError(null);
   }
+
+  function selectDueMode(mode: DueMode) {
+    setDueMode(mode);
+    if (mode === "none") update({ dueDate: "" });
+    else if (typeof mode === "number") {
+      update({ dueDate: dueDateForPeriod(startDate, mode) });
+    }
+  }
+
+  const dueOptions: { mode: DueMode; label: string }[] = [
+    ...GOAL_PERIODS.map((days) => ({ mode: days, label: `${days}日` })),
+    { mode: "date", label: "日付で指定" },
+    { mode: "none", label: "期限なし" },
+  ];
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,22 +158,59 @@ export function GoalForm({
         </p>
       </div>
 
-      <div className="flex items-end gap-2">
-        <TextField
-          label="期限(任意)"
-          type="date"
-          value={draft.dueDate}
-          min={today}
-          error={errors.dueDate}
-          onChange={(event) => update({ dueDate: event.target.value })}
-          className="max-w-52 flex-1"
-        />
-        {draft.dueDate !== "" && (
-          <Button variant="secondary" onClick={() => update({ dueDate: "" })}>
-            期限なし
-          </Button>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium">期間</legend>
+        <div className="flex flex-wrap gap-2">
+          {dueOptions.map(({ mode, label }) => {
+            const checked = dueMode === mode;
+            return (
+              <label
+                key={label}
+                className={`${CHIP_CLASS} ${
+                  checked
+                    ? "border-primary bg-secondary font-semibold"
+                    : "border-line bg-card"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name={`${id}-due`}
+                  checked={checked}
+                  onChange={() => selectDueMode(mode)}
+                  className="sr-only"
+                />
+                {label}
+              </label>
+            );
+          })}
+        </div>
+        {dueMode === "date" ? (
+          <TextField
+            label="期限"
+            type="date"
+            value={draft.dueDate}
+            min={today}
+            error={errors.dueDate}
+            onChange={(event) => update({ dueDate: event.target.value })}
+            className="mt-3 max-w-52"
+          />
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-muted">
+              {draft.dueDate === ""
+                ? "期限を決めずに続けます。"
+                : `${formatDateLabel(draft.dueDate)}まで${
+                    initial ? "" : "(今日が1日目)"
+                  }`}
+            </p>
+            {errors.dueDate && (
+              <p role="alert" className="mt-1.5 text-sm text-danger">
+                {errors.dueDate}
+              </p>
+            )}
+          </>
         )}
-      </div>
+      </fieldset>
 
       {saveError && (
         <p role="alert" className="text-sm text-danger">

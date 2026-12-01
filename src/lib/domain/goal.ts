@@ -1,4 +1,9 @@
-import { diffDays, isDateKey, type DateKey } from "@/lib/date/date-key";
+import {
+  addDays,
+  diffDays,
+  isDateKey,
+  type DateKey,
+} from "@/lib/date/date-key";
 import type { CreateInput } from "@/lib/repositories/types";
 import type { Goal } from "./types";
 
@@ -64,13 +69,42 @@ export function validateGoalDraft(
   return { ok: true, value: { name, reason, dueDate } };
 }
 
-/** 期限までの残り日数の表示。期限がなければ null */
+/** 目標の期間の選択肢(日) */
+export const GOAL_PERIODS = [30, 60, 90, 180] as const;
+
+/** 開始日を1日目として、days 日間の最終日(期限) */
+export function dueDateForPeriod(startDate: DateKey, days: number): DateKey {
+  return addDays(startDate, days - 1);
+}
+
+/** 期限が選択肢の期間のどれかにちょうど当たれば、その日数 */
+export function matchGoalPeriod(
+  startDate: DateKey,
+  dueDate: DateKey | null,
+): number | null {
+  if (dueDate === null) return null;
+  const days = diffDays(startDate, dueDate) + 1;
+  return GOAL_PERIODS.find((period) => period === days) ?? null;
+}
+
+/** 期限までの残り日数の表示(今日を含む)。期限がなければ null */
 export function dueLabel(dueDate: DateKey | null, today: DateKey): string | null {
   if (dueDate === null) return null;
-  const days = diffDays(today, dueDate);
-  if (days > 0) return `あと${days}日`;
-  if (days === 0) return "今日が期限";
-  return `期限を${-days}日過ぎています`;
+  const days = diffDays(today, dueDate) + 1;
+  if (days > 1) return `残り${days}日`;
+  if (days === 1) return "今日が期限";
+  return `期限を${1 - days}日過ぎています`;
+}
+
+/** 期間の何日目か(例: 「12日目 / 30日」)。期限がない・期限を過ぎたなら null */
+export function goalDayLabel(
+  startDate: DateKey,
+  dueDate: DateKey | null,
+  today: DateKey,
+): string | null {
+  if (dueDate === null || today > dueDate || today < startDate) return null;
+  const total = diffDays(startDate, dueDate) + 1;
+  return `${diffDays(startDate, today) + 1}日目 / ${total}日`;
 }
 
 /** 目標を決めるときの例。理由も添えて、そのまま入力欄に入れられる */

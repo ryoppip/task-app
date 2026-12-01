@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   createEmptyGoalDraft,
+  dueDateForPeriod,
   dueLabel,
+  goalDayLabel,
+  matchGoalPeriod,
   GOAL_EXAMPLES,
   toGoalDraft,
   validateGoalDraft,
@@ -73,11 +76,30 @@ describe("validateGoalDraft", () => {
   });
 });
 
-describe("dueLabel", () => {
-  it("残り日数を表示する", () => {
+describe("期間と期限", () => {
+  it("今日から30日間なら、期限は29日後(今日が1日目)", () => {
+    expect(dueDateForPeriod(TODAY, 30)).toBe("2026-12-30");
+    expect(dueDateForPeriod(TODAY, 180)).toBe("2027-05-29");
+  });
+
+  it("期限から期間の選択肢を判定する", () => {
+    expect(matchGoalPeriod(TODAY, "2026-12-30")).toBe(30);
+    expect(matchGoalPeriod(TODAY, dueDateForPeriod(TODAY, 90))).toBe(90);
+    expect(matchGoalPeriod(TODAY, "2026-12-31")).toBeNull();
+    expect(matchGoalPeriod(TODAY, null)).toBeNull();
+  });
+
+  it("残り日数は今日を含めて数える", () => {
     expect(dueLabel(null, TODAY)).toBeNull();
-    expect(dueLabel("2026-12-31", TODAY)).toBe("あと30日");
+    expect(dueLabel("2026-12-30", TODAY)).toBe("残り30日");
     expect(dueLabel(TODAY, TODAY)).toBe("今日が期限");
     expect(dueLabel("2026-11-29", TODAY)).toBe("期限を2日過ぎています");
+  });
+
+  it("何日目かを表示する", () => {
+    expect(goalDayLabel(TODAY, "2026-12-30", TODAY)).toBe("1日目 / 30日");
+    expect(goalDayLabel(TODAY, "2026-12-30", "2026-12-30")).toBe("30日目 / 30日");
+    expect(goalDayLabel(TODAY, "2026-12-30", "2026-12-31")).toBeNull();
+    expect(goalDayLabel(TODAY, null, TODAY)).toBeNull();
   });
 });

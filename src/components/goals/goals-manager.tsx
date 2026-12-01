@@ -195,6 +195,11 @@ export function GoalsManager() {
             key={goalDialog.type === "editGoal" ? goalDialog.goal.id : "new"}
             initial={goalDialog.type === "editGoal" ? goalDialog.goal : null}
             today={today}
+            startDate={
+              goalDialog.type === "editGoal"
+                ? toDateKey(new Date(goalDialog.goal.createdAt))
+                : today
+            }
             submitLabel={goalDialog.type === "editGoal" ? "保存" : "決める"}
             onCancel={close}
             onSubmit={async (input) => {
