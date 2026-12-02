@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  addMonths,
+  endOfMonth,
+  startOfMonth,
+  toMonthKey,
   diffDays,
   eachDay,
   getWeekday,
@@ -53,5 +57,18 @@ describe("日付の計算", () => {
     expect(isDateKey("2026-1-1")).toBe(false);
     expect(isDateKey("2026-11-25")).toBe(true);
     expect(() => addDays("invalid", 1)).toThrow(RangeError);
+  });
+});
+
+describe("月の計算", () => {
+  it("月の初日・末日・ずらし", () => {
+    expect(toMonthKey("2026-12-02")).toBe("2026-12");
+    expect(startOfMonth("2026-02")).toBe("2026-02-01");
+    expect(endOfMonth("2026-02")).toBe("2026-02-28");
+    expect(endOfMonth("2028-02")).toBe("2028-02-29");
+    expect(endOfMonth("2026-12")).toBe("2026-12-31");
+    expect(addMonths("2026-12", 1)).toBe("2027-01");
+    expect(addMonths("2026-01", -1)).toBe("2025-12");
+    expect(addMonths("2026-05", -17)).toBe("2024-12");
   });
 });

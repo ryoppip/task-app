@@ -1,7 +1,6 @@
-import { BookOpen } from "lucide-react";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
+import { ReviewsManager } from "@/components/reviews/reviews-manager";
 
 export const metadata: Metadata = { title: "振り返り" };
 
@@ -10,13 +9,9 @@ export default function ReviewsPage() {
     <>
       <PageHeader
         title="振り返り"
-        description="1日の終わりに、できたことを書き留めます。"
+        description="1日の終わりに、できたことと明日のことを書き残します。"
       />
-      <EmptyState
-        icon={BookOpen}
-        title="振り返りは準備中です"
-        description="日々の振り返りの記録を STEP 8 で追加します。"
-      />
+      <ReviewsManager />
     </>
   );
 }

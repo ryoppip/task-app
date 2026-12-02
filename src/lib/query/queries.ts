@@ -30,3 +30,7 @@ export const goalsQuery = defineQuery("goals", async (repositories) =>
 export const tasksQuery = defineQuery("tasks", (repositories) =>
   repositories.tasks.list(),
 );
+
+export const dailyReviewsQuery = defineQuery("dailyReviews", (repositories) =>
+  repositories.dailyReviews.list(),
+);

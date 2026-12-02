@@ -71,3 +71,29 @@ export function eachDay(from: DateKey, to: DateKey): DateKey[] {
   const length = Math.max(0, diffDays(from, to) + 1);
   return Array.from({ length }, (_, index) => addDays(from, index));
 }
+
+/** `YYYY-MM` の月キー */
+export type MonthKey = string;
+
+export function toMonthKey(key: DateKey): MonthKey {
+  return key.slice(0, 7);
+}
+
+/** 月の初日 */
+export function startOfMonth(month: MonthKey): DateKey {
+  return `${month}-01`;
+}
+
+/** 月の末日 */
+export function endOfMonth(month: MonthKey): DateKey {
+  return addDays(startOfMonth(addMonths(month, 1)), -1);
+}
+
+/** 月を months か月ずらす */
+export function addMonths(month: MonthKey, months: number): MonthKey {
+  const [year = 0, mon = 1] = month.split("-").map(Number);
+  const index = year * 12 + (mon - 1) + months;
+  const y = Math.floor(index / 12);
+  const m = index - y * 12 + 1;
+  return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}`;
+}
