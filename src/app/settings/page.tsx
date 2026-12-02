@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AccountSection } from "@/components/account/account-section";
+import { TwoFactorSection } from "@/components/account/two-factor-section";
 import { PageHeader } from "@/components/layout/page-header";
 import { ProfileSection } from "@/components/settings/profile-section";
 
@@ -12,6 +13,7 @@ export default function SettingsPage() {
       <div className="space-y-5">
         <ProfileSection />
         <AccountSection />
+        <TwoFactorSection />
       </div>
     </>
   );

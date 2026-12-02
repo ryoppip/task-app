@@ -3,6 +3,8 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { LoginScreen } from "@/components/auth/login-screen";
+import { MfaChallengeScreen } from "@/components/auth/mfa-challenge-screen";
+import { needsMfaChallenge } from "@/lib/supabase/assurance";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import { RepositoryProvider } from "./repository-provider";
 
@@ -63,11 +65,15 @@ function SupabaseAuthGate({ children }: { children: ReactNode }) {
   if (session === null) return <LoginScreen />;
 
   const user = session.user;
+  // 二段階認証を有効にしている人は、コードを確かめるまでアプリに入れない
+  if (needsMfaChallenge(session.access_token, user.factors)) {
+    return <MfaChallengeScreen email={user.email ?? null} />;
+  }
   const value: AuthContextValue = {
     email: user.email ?? null,
     userId: user.id,
     signOut: async () => {
-      await getSupabase().auth.signOut();
+      await getSupabase().auth.signOut({ scope: "local" });
     },
   };
   return (

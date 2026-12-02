@@ -1,11 +1,11 @@
 "use client";
 
-import type { AuthError } from "@supabase/supabase-js";
 import { useState, type FormEvent } from "react";
 import { CharacterFigure } from "@/components/character/character-figure";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
+import { PASSWORD_MIN_LENGTH, toAuthMessage } from "@/lib/supabase/auth-messages";
 import { getSupabase } from "@/lib/supabase/client";
 
 type Mode = "signIn" | "signUp";
@@ -14,33 +14,6 @@ const MODE_OPTIONS = [
   { value: "signIn" as const, label: "ログイン" },
   { value: "signUp" as const, label: "新規登録" },
 ];
-
-export const PASSWORD_MIN_LENGTH = 8;
-
-/** Supabase Auth のエラーを、画面に出す日本語にする */
-export function toAuthMessage(error: AuthError): string {
-  switch (error.code) {
-    case "invalid_credentials":
-      return "メールアドレスかパスワードが違います。";
-    case "email_not_confirmed":
-      return "確認メールのリンクを開いてから、ログインしてください。";
-    case "user_already_exists":
-    case "email_exists":
-      return "このメールアドレスはすでに登録されています。ログインしてください。";
-    case "weak_password":
-      return `パスワードは${PASSWORD_MIN_LENGTH}文字以上で、推測されにくいものにしてください。`;
-    case "email_address_invalid":
-    case "validation_failed":
-      return "メールアドレスの形式が正しくありません。";
-    case "over_request_rate_limit":
-    case "over_email_send_rate_limit":
-      return "操作が多すぎます。しばらく時間をおいてから、もう一度お試しください。";
-    case "signup_disabled":
-      return "現在、新規登録を受け付けていません。";
-    default:
-      return "うまくいきませんでした。通信状態を確認して、もう一度お試しください。";
-  }
-}
 
 export function LoginScreen() {
   const [mode, setMode] = useState<Mode>("signIn");

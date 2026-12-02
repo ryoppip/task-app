@@ -29,6 +29,7 @@ const RAISED_MESSAGES: Record<string, string> = {
   archived_habit: "削除した習慣は達成にできません。",
   already_has_data: "すでにデータがあるため、取り込めません。",
   not_found: "対象のデータが見つかりません。",
+  mfa_required: "二段階認証のコードを入力してから、もう一度お試しください。",
 };
 
 /** Supabase のエラーを、画面に出せる RepositoryError に直す */
@@ -37,7 +38,11 @@ export function toRepositoryError(error: PostgrestError | Error): RepositoryErro
   const raised = RAISED_MESSAGES[error.message];
   if (raised) {
     return new RepositoryError(
-      error.message === "not_found" ? "not_found" : "invalid_input",
+      error.message === "not_found"
+        ? "not_found"
+        : error.message === "mfa_required"
+          ? "unauthorized"
+          : "invalid_input",
       raised,
       { cause: error },
     );
