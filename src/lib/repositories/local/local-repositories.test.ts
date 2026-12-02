@@ -396,6 +396,27 @@ describe("関連データ", () => {
     expect(await repos.habits.list()).toHaveLength(2);
   });
 
+  it("タスクの作成・完了・削除。完了しても XP は増えない", async () => {
+    const goal = await createGoal();
+    const task = await repos.tasks.create({
+      name: "ジムの見学を予約する",
+      description: "",
+      dueDate: TODAY,
+      priority: "high",
+      goalId: goal.id,
+      completedAt: null,
+    });
+    const done = await repos.tasks.update(task.id, {
+      completedAt: "2026-11-25T03:00:00.000Z",
+    });
+    expect(done.completedAt).not.toBeNull();
+    expect(await totalXp()).toBe(0);
+    repos = open();
+    expect((await repos.tasks.list())[0]?.completedAt).toBe(done.completedAt);
+    await repos.tasks.remove(task.id);
+    expect(await repos.tasks.list()).toEqual([]);
+  });
+
   it("振り返りは1日1件で上書きされる", async () => {
     const base = {
       reviewDate: TODAY,

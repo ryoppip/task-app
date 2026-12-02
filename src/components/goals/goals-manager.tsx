@@ -10,6 +10,7 @@ import { useAchievementToggle } from "@/hooks/use-achievement-toggle";
 import { useGoals } from "@/hooks/use-goals";
 import { useHabitLogs } from "@/hooks/use-habit-logs";
 import { useHabits } from "@/hooks/use-habits";
+import { useTasks } from "@/hooks/use-tasks";
 import { useToday } from "@/hooks/use-today";
 import { toDateKey } from "@/lib/date/date-key";
 import { formatDateLabel } from "@/lib/date/format";
@@ -41,6 +42,7 @@ export function GoalsManager() {
   const habitsState = useHabits();
   const { logs, error: logsError } = useHabitLogs();
   const achievement = useAchievementToggle();
+  const { tasks } = useTasks();
   const [dialog, setDialog] = useState<DialogState>({ type: "closed" });
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [isPausing, setIsPausing] = useState(false);
@@ -181,6 +183,11 @@ export function GoalsManager() {
             onPause={(target) => void runPause(() => goalsState.pauseGoal(target.id))}
             onResume={(target) => void runPause(() => goalsState.resumeGoal(target.id))}
             isPausing={isPausing}
+            openTaskCount={
+              tasks?.filter(
+                (task) => task.goalId === goal.id && task.completedAt === null,
+              ).length ?? 0
+            }
           />
         ))
       )}

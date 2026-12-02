@@ -26,3 +26,7 @@ export const goalsQuery = defineQuery("goals", async (repositories) =>
     a.createdAt.localeCompare(b.createdAt),
   ),
 );
+
+export const tasksQuery = defineQuery("tasks", (repositories) =>
+  repositories.tasks.list(),
+);

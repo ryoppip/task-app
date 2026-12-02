@@ -1,7 +1,7 @@
-import { ListChecks } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
+import { TasksManager } from "@/components/tasks/tasks-manager";
 
 export const metadata: Metadata = { title: "タスク" };
 
@@ -10,13 +10,12 @@ export default function TasksPage() {
     <>
       <PageHeader
         title="タスク"
-        description="目標のための、1回きりのやることを整理します。"
+        description="目標のために、1回やれば終わることを整理します。"
       />
-      <EmptyState
-        icon={ListChecks}
-        title="タスクは準備中です"
-        description="タスクの管理を STEP 7 で追加します。目標と習慣は「目標と習慣」で設定できます。"
-      />
+      {/* ?goal= の絞り込みを読むため、Suspense の中で描画する */}
+      <Suspense fallback={<p className="text-sm text-muted">読み込み中…</p>}>
+        <TasksManager />
+      </Suspense>
     </>
   );
 }

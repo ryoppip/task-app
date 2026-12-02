@@ -1,6 +1,7 @@
 "use client";
 
-import { Flag, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Flag, ListChecks, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { HabitCard } from "@/components/habits/habit-card";
 import { HabitPresets } from "@/components/habits/habit-presets";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,8 @@ interface GoalCardProps {
   onResume: (goal: Goal) => void;
   /** 一時停止・再開の処理中 */
   isPausing: boolean;
+  /** この目標の未完了タスクの数 */
+  openTaskCount: number;
 }
 
 const TEXT_BUTTON =
@@ -60,6 +63,7 @@ export function GoalCard({
   onPause,
   onResume,
   isPausing,
+  openTaskCount,
 }: GoalCardProps) {
   const progress = getChallengeProgress(goal, allHabits, logs, today);
   const openPause = getOpenPause(goal.pauses);
@@ -246,6 +250,19 @@ export function GoalCard({
           )
         )}
       </div>
+
+      <Link
+        href={`/tasks?goal=${goal.id}`}
+        className="mt-4 flex min-h-11 items-center justify-between gap-2 rounded-control border border-line px-4 text-sm hover:bg-background"
+      >
+        <span>
+          <ListChecks aria-hidden className="mr-1.5 inline size-4 text-muted" />
+          この目標のタスク(1回きりのやること)
+        </span>
+        <span className="font-semibold text-primary-strong">
+          {openTaskCount > 0 ? `未完了 ${openTaskCount}件` : "追加・確認"}
+        </span>
+      </Link>
     </section>
   );
 }
