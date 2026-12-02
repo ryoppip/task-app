@@ -96,15 +96,6 @@ export function GoalForm({
     }
   }
 
-  /** 期間で決めているときは、開始日を変えると期限も一緒にずらす */
-  function changeStartDate(startDate: string) {
-    update(
-      typeof dueMode === "number" && isDateKey(startDate)
-        ? { startDate, dueDate: dueDateForPeriod(startDate, dueMode) }
-        : { startDate },
-    );
-  }
-
   const dueOptions: { mode: DueMode; label: string }[] = [
     ...GOAL_PERIODS.map((days) => ({ mode: days, label: `${days}日` })),
     { mode: "date", label: "日付で指定" },
@@ -190,19 +181,10 @@ export function GoalForm({
         </p>
       </div>
 
-      <TextField
-        label="開始日"
-        type="date"
-        value={draft.startDate}
-        error={errors.startDate}
-        onChange={(event) => changeStartDate(event.target.value)}
-        className="max-w-52"
-      />
-
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">期間</legend>
         <p className="-mt-1 mb-2 text-xs text-muted">
-          習慣にするための目標期間です。期間を決めると、チャレンジとして達成率などを記録します。
+          目標に取り組む期間です。期間に合わせて、キャラクターの最終形が決まります。
         </p>
         <div className="flex flex-wrap gap-2">
           {dueOptions.map(({ mode, label }) => {

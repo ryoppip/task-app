@@ -7,8 +7,8 @@ import {
 import { useRepositoryQuery } from "./use-repository";
 import { useToday } from "./use-today";
 
-/** 分析に使う全データ。目標は終えた・削除したものも含む */
-export function useAnalyticsData() {
+/** 記録の全データ。目標は終えた・削除したものも含む */
+export function useRecords() {
   const today = useToday();
   const goals = useRepositoryQuery(goalsQuery);
   const habits = useRepositoryQuery(habitsQuery);

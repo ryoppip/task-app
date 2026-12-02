@@ -5,13 +5,14 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
-import { useAnalyticsData } from "@/hooks/use-analytics-data";
+import { useRecords } from "@/hooks/use-records";
 import { useReviews } from "@/hooks/use-reviews";
 import { useTasks } from "@/hooks/use-tasks";
 import { addDays, isDateKey, toDateKey, type DateKey } from "@/lib/date/date-key";
 import { formatDateLabel } from "@/lib/date/format";
 import {
   appendRecords,
+  dayDetail,
   isSameReview,
   REVIEW_FIELD_MAX_LENGTH,
   REVIEW_FIELDS,
@@ -21,13 +22,12 @@ import {
   type ReviewDraft,
   type ReviewFieldKey,
 } from "@/lib/domain/review";
-import { dayDetail } from "@/lib/domain/stats";
 import type { DailyReview } from "@/lib/domain/types";
 import { toErrorMessage } from "@/lib/repositories/errors";
 
 /** 1日1件の振り返り。過去の分も開いて直せる */
 export function ReviewsManager() {
-  const { data, error: dataError } = useAnalyticsData();
+  const { data, error: dataError } = useRecords();
   const { reviews, error, saveReview, removeReview } = useReviews();
   const { tasks } = useTasks();
   const [date, setDate] = useState<DateKey | null>(null);

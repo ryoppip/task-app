@@ -1,4 +1,5 @@
-import type { DailyReview } from "./types";
+import type { DateKey } from "@/lib/date/date-key";
+import type { DailyReview, Goal, Habit, HabitLog } from "./types";
 
 /** 振り返りの4つの欄 */
 export const REVIEW_FIELDS = [
@@ -73,4 +74,34 @@ export function appendRecords(text: string, records: string[]): string {
     .filter((line) => !lines.includes(line));
   if (additions.length === 0) return text;
   return [text.trimEnd(), ...additions].filter((line) => line !== "").join("\n");
+}
+
+export interface DayDetail {
+  habitId: string;
+  habitName: string;
+  goalName: string | null;
+  xp: number;
+}
+
+/** その日に達成した習慣 */
+export function dayDetail(
+  date: DateKey,
+  logs: Pick<HabitLog, "habitId" | "logDate" | "xpAwarded">[],
+  habits: Pick<Habit, "id" | "name" | "goalId">[],
+  goals: Pick<Goal, "id" | "name" | "deletedAt">[],
+): DayDetail[] {
+  return logs
+    .filter((log) => log.logDate === date)
+    .map((log) => {
+      const habit = habits.find((item) => item.id === log.habitId);
+      const goal = goals.find(
+        (item) => item.id === habit?.goalId && item.deletedAt === null,
+      );
+      return {
+        habitId: log.habitId,
+        habitName: habit?.name ?? "削除した習慣",
+        goalName: goal?.name ?? null,
+        xp: log.xpAwarded,
+      };
+    });
 }

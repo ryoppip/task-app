@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   appendRecords,
+  dayDetail,
   createEmptyReviewDraft,
   isSameReview,
   reviewPreview,
@@ -47,5 +48,20 @@ describe("appendRecords", () => {
       "がんばった\n・腕立て\n・読書",
     );
     expect(appendRecords("・腕立て", ["腕立て"])).toBe("・腕立て");
+  });
+});
+
+const log = (logDate: string, habitId = "h1", xpAwarded = 10) => ({ habitId, logDate, xpAwarded });
+const habit = (id: string, goalId: string) => ({ id, goalId, name: id });
+const goal = (id: string) => ({ id, name: `目標${id}`, deletedAt: null });
+
+describe("dayDetail", () => {
+  it("その日に達成した習慣と目標", () => {
+    expect(
+      dayDetail("2026-11-01", [log("2026-11-01", "a", 30), log("2026-11-02", "a"), log("2026-11-01", "x")], [habit("a", "g1")], [goal("g1")]),
+    ).toEqual([
+      { habitId: "a", habitName: "a", goalName: "目標g1", xp: 30 },
+      { habitId: "x", habitName: "削除した習慣", goalName: null, xp: 10 },
+    ]);
   });
 });

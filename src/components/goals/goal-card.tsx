@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Flag, ListChecks, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Flag, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { HabitCard } from "@/components/habits/habit-card";
 import { HabitPresets } from "@/components/habits/habit-presets";
 import { Button } from "@/components/ui/button";
-import type { DateKey } from "@/lib/date/date-key";
+import { diffDays, type DateKey } from "@/lib/date/date-key";
 import { formatDateLabel } from "@/lib/date/format";
-import { getChallengeProgress, getOpenPause } from "@/lib/domain/challenge";
 import { getGoalGrowth } from "@/lib/domain/goal";
-import { ChallengeStats, ChallengeStatusBadge } from "./challenge-stats";
 import { getCharacterName } from "@/lib/character/characters";
 import { Character } from "@/components/character/character";
 import { GrowthStageList } from "@/components/character/growth-stage-list";
@@ -34,10 +32,6 @@ interface GoalCardProps {
   onEdit: (goal: Goal) => void;
   onArchive: (goal: Goal) => void;
   onDelete: (goal: Goal) => void;
-  onPause: (goal: Goal) => void;
-  onResume: (goal: Goal) => void;
-  /** 一時停止・再開の処理中 */
-  isPausing: boolean;
   /** この目標の未完了タスクの数 */
   openTaskCount: number;
 }
@@ -60,13 +54,11 @@ export function GoalCard({
   onEdit,
   onArchive,
   onDelete,
-  onPause,
-  onResume,
-  isPausing,
   openTaskCount,
 }: GoalCardProps) {
-  const progress = getChallengeProgress(goal, allHabits, logs, today);
-  const openPause = getOpenPause(goal.pauses);
+  // 期限までの残り日数(今日を含む)
+  const remaining =
+    goal.dueDate === null ? null : diffDays(today, goal.dueDate) + 1;
   const headingId = `goal-${goal.id}`;
   const growth = getGoalGrowth(goal, allHabits, logs);
 
@@ -77,10 +69,7 @@ export function GoalCard({
     >
       <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-xs font-semibold text-primary-strong">
-            目標
-            <ChallengeStatusBadge status={progress.status} />
-          </p>
+          <p className="text-xs font-semibold text-primary-strong">目標</p>
           <h2 id={headingId} className="text-xl font-bold break-words">
             {goal.name}
           </h2>
@@ -91,30 +80,6 @@ export function GoalCard({
           )}
         </div>
         <div className="-ml-3 flex flex-wrap gap-1 sm:-mr-2 sm:ml-0 sm:shrink-0">
-          {progress.status === "active" && (
-            <button
-              type="button"
-              aria-label={`目標「${goal.name}」を一時停止`}
-              disabled={isPausing}
-              onClick={() => onPause(goal)}
-              className={TEXT_BUTTON}
-            >
-              <Pause aria-hidden className="size-4" />
-              一時停止
-            </button>
-          )}
-          {openPause && (
-            <button
-              type="button"
-              aria-label={`目標「${goal.name}」を再開`}
-              disabled={isPausing}
-              onClick={() => onResume(goal)}
-              className={TEXT_BUTTON}
-            >
-              <Play aria-hidden className="size-4" />
-              再開
-            </button>
-          )}
           <button
             type="button"
             aria-label={`目標「${goal.name}」を編集`}
@@ -145,19 +110,19 @@ export function GoalCard({
         </div>
       </div>
 
-      {openPause && (
-        <p role="status" className="mt-3 rounded-control bg-line px-3 py-2 text-sm">
-          {formatDateLabel(openPause.startDate)}から一時停止しています。停止中の日は予定に含めません。記録した習慣と XP はそのまま残ります。
+      {goal.dueDate !== null && remaining !== null && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-sm">
+          <CalendarDays aria-hidden className="size-4 text-muted" />
+          <span className="text-muted">期限 {formatDateLabel(goal.dueDate)}</span>
+          <b className={remaining < 1 ? "text-muted" : ""}>
+            {remaining > 1
+              ? `残り${remaining}日`
+              : remaining === 1
+                ? "今日まで"
+                : "期限を過ぎました"}
+          </b>
         </p>
       )}
-      {progress.status === "completed" && (
-        <p role="status" className="mt-3 rounded-control bg-secondary px-3 py-2 text-sm">
-          期間が終わりました。おつかれさまでした。「終える」でチャレンジの履歴に移せます。
-        </p>
-      )}
-      <div className="mt-4">
-        <ChallengeStats progress={progress} goalName={goal.name} />
-      </div>
 
       <div className="mt-4 rounded-control bg-background p-3 sm:p-4">
         <div className="grid grid-cols-[6.5rem_1fr] items-center gap-3 sm:grid-cols-[8rem_1fr] sm:gap-5">

@@ -78,7 +78,7 @@ export interface GoalPause {
 
 /**
  * 達成したいこと。そのための習慣をまとめる。
- * 期限があればチャレンジ(習慣化の目標期間)として進捗を出す。状態は保存せず日付から導出する
+ * startDate・pauses はチャレンジの計算(challenge.ts)用。チャレンジの表示は今は外している
  */
 export interface Goal extends Entity {
   name: string;

@@ -10,8 +10,6 @@ import { useHabitLogs } from "@/hooks/use-habit-logs";
 import { useHabits } from "@/hooks/use-habits";
 import { DEFAULT_CHARACTER_ID } from "@/lib/character/characters";
 import { getGoalGrowth } from "@/lib/domain/goal";
-import { getChallengeProgress } from "@/lib/domain/challenge";
-import { ChallengeStatusBadge } from "@/components/goals/challenge-stats";
 import { useToday } from "@/hooks/use-today";
 import { toErrorMessage } from "@/lib/repositories/errors";
 
@@ -75,7 +73,6 @@ export function GoalCharacters() {
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {goals.map((goal) => {
           const growth = getGoalGrowth(goal, allHabits, logs);
-          const challenge = getChallengeProgress(goal, allHabits, logs, today);
           return (
             <li
               key={goal.id}
@@ -93,25 +90,6 @@ export function GoalCharacters() {
                   className="block truncate text-sm font-semibold text-primary-strong underline-offset-4 hover:underline"
                 >
                   {goal.name}
-                </Link>
-                <Link
-                  href="/challenges"
-                  className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted hover:text-foreground"
-                >
-                  <ChallengeStatusBadge status={challenge.status} />
-                  {challenge.remainingDays !== null && (
-                    <span>
-                      残り <b className="text-foreground">{challenge.remainingDays}</b> 日
-                    </span>
-                  )}
-                  {challenge.rate !== null && (
-                    <span>
-                      達成率{" "}
-                      <b className="text-foreground">
-                        {Math.round(challenge.rate * 100)}%
-                      </b>
-                    </span>
-                  )}
                 </Link>
                 <GrowthInfo
                   growth={growth}

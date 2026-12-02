@@ -1,10 +1,9 @@
 import {
   BookOpen,
-  ChartColumn,
-  Flag,
   House,
   ListChecks,
   Settings,
+  Sparkles,
   Target,
   type LucideIcon,
 } from "lucide-react";
@@ -27,16 +26,10 @@ export const PRIMARY_NAV: NavItem[] = [
     icon: Target,
   },
   {
-    href: "/challenges",
-    label: "チャレンジ",
-    shortLabel: "チャレンジ",
-    icon: Flag,
-  },
-  {
-    href: "/analytics",
-    label: "積み上げ・分析",
-    shortLabel: "積み上げ",
-    icon: ChartColumn,
+    href: "/collection",
+    label: "コレクション",
+    shortLabel: "コレクション",
+    icon: Sparkles,
   },
 ];
 

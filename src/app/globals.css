@@ -14,11 +14,6 @@
   --color-muted: #5f6b7a;
   --color-line: #e9ecef;
   --color-danger: #b4483f;
-  /* 積み上げカレンダーの濃さ(緑の1色、薄い→濃い)。0 は line */
-  --color-heat-1: #cfe8da;
-  --color-heat-2: #94cbad;
-  --color-heat-3: #4fa77c;
-  --color-heat-4: #2f7a57;
 
   --radius-card: 0.625rem;
   --radius-control: 0.5rem;
