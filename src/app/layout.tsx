@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
-import { RepositoryProvider } from "@/components/providers/repository-provider";
+import { AuthGate } from "@/components/providers/auth-gate";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,9 +18,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ja">
       <body className="antialiased">
-        <RepositoryProvider>
+        <AuthGate>
           <AppShell>{children}</AppShell>
-        </RepositoryProvider>
+        </AuthGate>
       </body>
     </html>
   );

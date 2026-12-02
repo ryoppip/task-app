@@ -242,3 +242,12 @@ export function getChallengeProgress(
     pausedDays: daysSoFar.filter((day) => isPausedOn(goal.pauses, day)).length,
   };
 }
+
+/** 停止中の期間を resumeDate で閉じる。同じ日に停止・再開した期間は消す */
+export function closePauses(pauses: GoalPause[], resumeDate: DateKey): GoalPause[] {
+  return pauses
+    .map((pause) =>
+      pause.resumeDate === null ? { ...pause, resumeDate } : pause,
+    )
+    .filter((pause) => pause.resumeDate !== pause.startDate);
+}

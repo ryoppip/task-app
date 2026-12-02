@@ -7,12 +7,12 @@ import { isDateKey, toDateKey, type DateKey } from "@/lib/date/date-key";
 import type {
   Entity,
   Goal,
-  GoalPause,
   Habit,
   HabitLog,
   Profile,
   Task,
 } from "@/lib/domain/types";
+import { closePauses } from "@/lib/domain/challenge";
 import { RepositoryError } from "../errors";
 import type { CrudRepository, Repositories } from "../types";
 import { createId } from "./create-id";
@@ -32,15 +32,6 @@ interface CrudCollections {
   habits: Habit;
   goals: Goal;
   tasks: Task;
-}
-
-/** 停止中の期間を resumeDate で閉じる。同じ日に停止・再開した期間は消す */
-function closePauses(pauses: GoalPause[], resumeDate: DateKey): GoalPause[] {
-  return pauses
-    .map((pause) =>
-      pause.resumeDate === null ? { ...pause, resumeDate } : pause,
-    )
-    .filter((pause) => pause.resumeDate !== pause.startDate);
 }
 
 /** 習慣を入れられる(取り組み中の)目標か確かめる */

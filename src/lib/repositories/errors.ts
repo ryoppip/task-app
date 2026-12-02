@@ -3,7 +3,9 @@ export type RepositoryErrorCode =
   | "invalid_input"
   | "storage_unavailable"
   | "storage_full"
-  | "corrupted_data";
+  | "corrupted_data"
+  | "network"
+  | "unauthorized";
 
 /** message はそのまま画面に表示できる日本語にする */
 export class RepositoryError extends Error {

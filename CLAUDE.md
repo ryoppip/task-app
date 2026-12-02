@@ -32,6 +32,7 @@ Next.js は学習データと仕様が異なる場合がある。詳細は @AGEN
 - `src/lib/domain/`: 型と純粋な計算ロジック(単体テスト必須)
 - `src/lib/repositories/`: データアクセス。UI は `types.ts` のインターフェースだけに依存し、実装の選択は `index.ts` に限定する
 - `src/lib/query/`: 取得結果の共有と楽観的更新
+- `supabase/migrations/`: テーブル・RLS・関数の SQL。変えるときは新しいファイルを足す(適用済みのファイルは書き換えない)
 
 ## 設計上の決まりごと
 
@@ -43,6 +44,8 @@ Next.js は学習データと仕様が異なる場合がある。詳細は @AGEN
 - タスクは1回きりのやること(関連する目標は任意)。習慣の達成とは別物で、完了しても XP は付けない。並び順と期限の表示は `src/lib/domain/task.ts`
 - コレクション(育てたキャラクターと動物の図鑑)は `src/lib/domain/collection.ts`。分析やグラフは置かず、シンプルに保つ。振り返り(1日1件)は `src/lib/domain/review.ts`
 - 累計 XP は `xpTransactions` の合計を正とする。達成・取消は必ず `repositories.achievements` を通す
+- データの保存先は `src/lib/repositories/index.ts` だけで選ぶ。`.env.local` に `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` があれば Supabase(メールとパスワードでログイン)、空なら localStorage。Supabase では全テーブルに RLS をかけ、達成・取消(`complete_habit`/`cancel_habit`)、目標を終える・削除(`end_goal`)、ブラウザのデータの取り込み(`import_local_data`)は1つのトランザクションの関数で行う。達成記録と XP 履歴は関数からしか書き込めない。secret key はアプリに入れない
+- e2e などで localStorage 版を確かめるときは、`NEXT_PUBLIC_SUPABASE_URL=` のように空にしてビルドする
 - キャラクターは目標ごとに1体(`Goal` の `characterId`・`bodyType`・`growthPeriod`)。体型は、その目標の習慣(削除済みも含む)を1つ以上達成した日の累計で決まる(`getGoalGrowth`)。成長期間は30・60・90・180日で、目標の期間を選ぶとそろう(期限なし・日付指定なら目標ごとに選ぶ)。段階はスタート→がっちり→細マッチョ→マッチョ→ゴリマッチョで、期間ごとに最終形が決まり(30日: がっちり、60日: 細マッチョ、90日: マッチョ、180日: ゴリマッチョ)、期間を等分した日が節目。判定は `src/lib/domain/growth.ts`、体型の描画は `src/lib/character/figure.ts` にまとめる。レベルと XP は全体で1つ
 - キャラクターは万人受けするかわいいオリジナルの動物(大きなもち型の頭、低い位置の顔、短い手足)で、既存作品のキャラクターに似せない。追加するときは `src/lib/character/characters.ts`、`characters.css`、`src/components/character/` の頭の部品と `PARTS` に足す。体の骨格は全キャラクター共通で、スタートの体型は `slim` と `chubby` の2種類
 - `public/character/<キャラクターID>/<slim|chubby>/stage-1.png`〜`stage-5.png` を置くと、その段階は SVG より優先される(要再ビルド)

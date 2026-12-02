@@ -14,9 +14,19 @@ export const RepositoryContext = createContext<RepositoryContextValue | null>(
   null,
 );
 
-export function RepositoryProvider({ children }: { children: ReactNode }) {
+/**
+ * userId が変わったら(ログインし直したら)、key を変えて作り直すこと。
+ * 前のユーザーの取得結果を残さないため
+ */
+export function RepositoryProvider({
+  userId,
+  children,
+}: {
+  userId: string | null;
+  children: ReactNode;
+}) {
   const [value] = useState<RepositoryContextValue>(() => {
-    const repositories = createRepositories();
+    const repositories = createRepositories(userId);
     return { repositories, queryStore: new QueryStore(repositories) };
   });
 
