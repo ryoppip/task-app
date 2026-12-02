@@ -131,7 +131,15 @@ export function buildImportPayload(
   };
 }
 
-/** このアカウントに取り込んだ(または取り込まないと決めた)ことの印 */
-export function importMarkerKey(userId: string): string {
-  return `habit-quest:imported:${userId}`;
+/**
+ * このブラウザのデータを、どれかのアカウントに取り込んだ(または取り込まないと決めた)印。
+ * 1つのブラウザのデータは1回だけ扱い、ほかのアカウントでは案内しない
+ */
+export const LOCAL_IMPORT_MARKER_KEY = "habit-quest:local-import";
+
+/** 以前のアカウントごとの印(habit-quest:imported:<ユーザーID>)も、決めた印として扱う */
+export function isLocalImportSettled(storageKeys: string[]): boolean {
+  return storageKeys.some(
+    (key) => key === LOCAL_IMPORT_MARKER_KEY || key.startsWith("habit-quest:imported:"),
+  );
 }

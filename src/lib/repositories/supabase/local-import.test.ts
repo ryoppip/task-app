@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { LocalDatabaseState } from "../local/database";
-import { buildImportPayload, summarizeLocalData } from "./local-import";
+import {
+  buildImportPayload,
+  isLocalImportSettled,
+  LOCAL_IMPORT_MARKER_KEY,
+  summarizeLocalData,
+} from "./local-import";
 
 const T = "2026-11-01T00:00:00.000Z";
 const base = { createdAt: T, updatedAt: T };
@@ -62,5 +67,14 @@ describe("buildImportPayload", () => {
   it("列名は snake_case", () => {
     expect(Object.keys(payload.goals[0] ?? {})).toContain("growth_period");
     expect(payload.daily_reviews[0]).toMatchObject({ review_date: "2026-11-02", accomplishments: "a" });
+  });
+});
+
+describe("isLocalImportSettled", () => {
+  it("どれかのアカウントで取り込む・取り込まないを決めたら、もう案内しない", () => {
+    expect(isLocalImportSettled(["habit-quest:db", "sb-x-auth-token"])).toBe(false);
+    expect(isLocalImportSettled(["habit-quest:db", LOCAL_IMPORT_MARKER_KEY])).toBe(true);
+    // 以前のアカウントごとの印
+    expect(isLocalImportSettled(["habit-quest:imported:user-1"])).toBe(true);
   });
 });
