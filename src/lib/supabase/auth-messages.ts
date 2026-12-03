@@ -20,6 +20,10 @@ export function toAuthMessage(error: AuthError): string {
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
       return "操作が多すぎます。しばらく時間をおいてから、もう一度お試しください。";
+    case "email_address_not_authorized":
+      return "このメールアドレスには、今は確認メールを送れません。別のメールアドレスをお試しください。";
+    case "otp_expired":
+      return "確認リンクの期限が切れているか、すでに使われています。ログインして、確認メールを送り直してください。";
     case "signup_disabled":
       return "現在、新規登録を受け付けていません。";
     case "mfa_verification_failed":
@@ -40,4 +44,18 @@ export function toAuthMessage(error: AuthError): string {
 /** 6桁の数字だけを取り出す(スペースやハイフンを入れて貼り付けても通す) */
 export function normalizeOtp(value: string): string {
   return value.replace(/[^0-9]/g, "").slice(0, 6);
+}
+
+/**
+ * 確認メールのリンクから戻ってきたときの、URL のエラー(#error_code=otp_expired など)。
+ * エラーがなければ null
+ */
+export function readRedirectError(hash: string): string | null {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const code = params.get("error_code");
+  if (!code && !params.get("error")) return null;
+  if (code === "otp_expired") {
+    return "確認リンクの期限が切れているか、すでに使われています。ログインして、確認メールを送り直してください。";
+  }
+  return "確認リンクを開けませんでした。もう一度ログインするか、確認メールを送り直してください。";
 }

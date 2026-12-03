@@ -6,7 +6,11 @@ import { CharacterFigure } from "@/components/character/character-figure";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextField } from "@/components/ui/text-field";
-import { PASSWORD_MIN_LENGTH, toAuthMessage } from "@/lib/supabase/auth-messages";
+import {
+  PASSWORD_MIN_LENGTH,
+  readRedirectError,
+  toAuthMessage,
+} from "@/lib/supabase/auth-messages";
 import { getSupabase } from "@/lib/supabase/client";
 
 type Mode = "signIn" | "signUp";
@@ -21,7 +25,13 @@ export function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [message, setMessage] = useState<string | null>(null);
+  // 確認メールのリンクの期限切れなどで戻ってきたときは、そのことを伝える
+  const [message, setMessage] = useState<string | null>(() =>
+    typeof window !== "undefined" ? readRedirectError(window.location.hash) : null,
+  );
+  /** 確認メールを待っているメールアドレス(再送ボタンを出す) */
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [resendState, setResendState] = useState<"idle" | "sending" | "sent">("idle");
   // アカウントを削除した直後なら、そのことを伝える(ログイン画面はブラウザでだけ描画される)
   const [notice, setNotice] = useState<string | null>(() =>
     typeof window !== "undefined" && window.sessionStorage.getItem(ACCOUNT_DELETED_KEY)
@@ -30,7 +40,28 @@ export function LoginScreen() {
   );
   useEffect(() => {
     window.sessionStorage.removeItem(ACCOUNT_DELETED_KEY);
+    // エラーの入った URL を残さない
+    if (readRedirectError(window.location.hash)) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
   }, []);
+
+  async function resend() {
+    if (!pendingEmail) return;
+    setResendState("sending");
+    setMessage(null);
+    const { error } = await getSupabase().auth.resend({
+      type: "signup",
+      email: pendingEmail,
+      options: { emailRedirectTo: window.location.origin },
+    });
+    if (error) {
+      setMessage(toAuthMessage(error));
+      setResendState("idle");
+    } else {
+      setResendState("sent");
+    }
+  }
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -55,7 +86,14 @@ export function LoginScreen() {
       const auth = getSupabase().auth;
       if (mode === "signIn") {
         const { error } = await auth.signInWithPassword({ email: trimmed, password });
-        if (error) setMessage(toAuthMessage(error));
+        if (error) {
+          setMessage(toAuthMessage(error));
+          // 確認がまだなら、確認メールを送り直せるようにする
+          if (error.code === "email_not_confirmed") {
+            setPendingEmail(trimmed);
+            setResendState("idle");
+          }
+        }
         // 成功するとログイン状態が変わり、アプリの画面に切り替わる
       } else {
         const { data, error } = await auth.signUp({
@@ -65,9 +103,12 @@ export function LoginScreen() {
         });
         if (error) setMessage(toAuthMessage(error));
         else if (!data.session) {
+          // メールの確認が必要な設定。登録済みのアドレスでも同じ案内にする(登録の有無を明かさない)
           setNotice(
-            `${trimmed} に確認メールを送りました。メールのリンクを開いてから、ログインしてください。`,
+            `${trimmed} に確認メールを送りました。メールのリンクを開くと登録が完了し、そのままログインします。`,
           );
+          setPendingEmail(trimmed);
+          setResendState("idle");
           setMode("signIn");
           setPassword("");
         }
@@ -129,7 +170,7 @@ export function LoginScreen() {
           />
           {mode === "signUp" && (
             <p className="-mt-2 text-xs text-muted">
-              {PASSWORD_MIN_LENGTH}文字以上にしてください。登録すると確認メールが届きます。
+              {PASSWORD_MIN_LENGTH}文字以上にしてください。登録すると確認メールが届き、メールのリンクを開くと登録が完了します。
             </p>
           )}
           {message && (
@@ -141,6 +182,27 @@ export function LoginScreen() {
             <p role="status" className="rounded-control bg-secondary px-3 py-2 text-sm">
               {notice}
             </p>
+          )}
+          {pendingEmail && (
+            <div className="rounded-control border border-line px-3 py-2 text-sm">
+              <p className="text-muted">
+                メールが届かないときは、迷惑メールフォルダも確認してください。
+              </p>
+              {resendState === "sent" ? (
+                <p role="status" className="mt-1 font-semibold text-primary-strong">
+                  確認メールを送り直しました。
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  disabled={resendState === "sending"}
+                  onClick={() => void resend()}
+                  className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary-strong underline-offset-4 hover:underline disabled:opacity-50"
+                >
+                  確認メールを送り直す
+                </button>
+              )}
+            </div>
           )}
           <Button type="submit" disabled={isSubmitting} className="w-full">
             {mode === "signIn" ? "ログイン" : "登録する"}
