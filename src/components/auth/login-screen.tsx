@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ACCOUNT_DELETED_KEY } from "@/components/account/delete-account-section";
 import { CharacterFigure } from "@/components/character/character-figure";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -21,7 +22,15 @@ export function LoginScreen() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [message, setMessage] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // アカウントを削除した直後なら、そのことを伝える(ログイン画面はブラウザでだけ描画される)
+  const [notice, setNotice] = useState<string | null>(() =>
+    typeof window !== "undefined" && window.sessionStorage.getItem(ACCOUNT_DELETED_KEY)
+      ? "アカウントとすべてのデータを削除しました。"
+      : null,
+  );
+  useEffect(() => {
+    window.sessionStorage.removeItem(ACCOUNT_DELETED_KEY);
+  }, []);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
