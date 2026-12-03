@@ -113,7 +113,7 @@ export function TasksManager() {
         />
       ) : (
         <Card>
-          <div className="mb-2 grid gap-3 sm:grid-cols-[1fr_16rem] sm:items-end">
+          <div className="mb-2 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-end">
             <SegmentedControl
               legend={`表示(未完了 ${openCount}件)`}
               options={STATUS_OPTIONS}

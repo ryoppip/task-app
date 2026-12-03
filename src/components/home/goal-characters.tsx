@@ -46,7 +46,7 @@ export function GoalCharacters() {
   if (goals.length === 0) {
     return (
       <Card title="目標ごとのキャラクター">
-        <div className="grid items-center gap-4 sm:grid-cols-[10rem_1fr]">
+        <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]">
           <CharacterFigure
             characterId={DEFAULT_CHARACTER_ID}
             bodyType="slim"
@@ -76,7 +76,7 @@ export function GoalCharacters() {
           return (
             <li
               key={goal.id}
-              className="grid grid-cols-[7rem_1fr] items-center gap-3 rounded-control bg-background p-3 sm:grid-cols-1 sm:gap-2 sm:p-4"
+              className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3 rounded-control bg-background p-3 sm:grid-cols-1 sm:gap-2 sm:p-4"
             >
               <Character
                 characterId={goal.characterId}
@@ -87,7 +87,7 @@ export function GoalCharacters() {
               <div className="min-w-0 space-y-2">
                 <Link
                   href="/habits"
-                  className="block truncate text-sm font-semibold text-primary-strong underline-offset-4 hover:underline"
+                  className="block truncate py-1.5 text-sm font-semibold text-primary-strong underline-offset-4 hover:underline"
                 >
                   {goal.name}
                 </Link>

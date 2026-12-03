@@ -67,7 +67,7 @@ export function GoalCard({
       aria-labelledby={headingId}
       className="rounded-card border border-line bg-card p-5 sm:p-6"
     >
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      <div className="flex flex-col gap-1 xl:flex-row xl:items-start xl:justify-between xl:gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-primary-strong">目標</p>
           <h2 id={headingId} className="text-xl font-bold break-words">
@@ -79,7 +79,7 @@ export function GoalCard({
             </p>
           )}
         </div>
-        <div className="-ml-3 flex flex-wrap gap-1 sm:-mr-2 sm:ml-0 sm:shrink-0">
+        <div className="-ml-3 flex flex-wrap gap-1 xl:-mr-2 xl:ml-0 xl:shrink-0">
           <button
             type="button"
             aria-label={`目標「${goal.name}」を編集`}
@@ -125,7 +125,7 @@ export function GoalCard({
       )}
 
       <div className="mt-4 rounded-control bg-background p-3 sm:p-4">
-        <div className="grid grid-cols-[6.5rem_1fr] items-center gap-3 sm:grid-cols-[8rem_1fr] sm:gap-5">
+        <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-5">
           <Character
             characterId={goal.characterId}
             bodyType={goal.bodyType}

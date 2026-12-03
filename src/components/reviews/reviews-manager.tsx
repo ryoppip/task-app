@@ -66,7 +66,7 @@ export function ReviewsManager() {
   }
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <Card>
         <div className="mb-4 flex items-center justify-between gap-2">
           <button
@@ -89,7 +89,7 @@ export function ReviewsManager() {
                 value={current}
                 max={today}
                 onChange={(event) => moveTo(event.target.value)}
-                className="mt-1 rounded-control border border-line bg-card px-2 py-1 text-sm"
+                className="mt-1 min-h-11 rounded-control border border-line bg-card px-3 text-sm"
               />
             </label>
           </div>
