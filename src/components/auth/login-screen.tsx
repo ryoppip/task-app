@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ACCOUNT_DELETED_KEY } from "@/components/account/delete-account-section";
 import { CharacterFigure } from "@/components/character/character-figure";
@@ -21,6 +22,7 @@ const MODE_OPTIONS = [
 ];
 
 export function LoginScreen() {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>("signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -93,8 +95,10 @@ export function LoginScreen() {
             setPendingEmail(trimmed);
             setResendState("idle");
           }
+        } else {
+          // ログインしたら、どの画面にいてもホームから始める
+          router.replace("/");
         }
-        // 成功するとログイン状態が変わり、アプリの画面に切り替わる
       } else {
         const { data, error } = await auth.signUp({
           email: trimmed,

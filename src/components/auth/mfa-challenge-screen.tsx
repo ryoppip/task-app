@@ -1,6 +1,7 @@
 "use client";
 
 import { ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
@@ -12,6 +13,7 @@ import { getSupabase } from "@/lib/supabase/client";
  * 確認できるとログイン状態が aal2 に上がり、アプリの画面に切り替わる
  */
 export function MfaChallengeScreen({ email }: { email: string | null }) {
+  const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -40,6 +42,8 @@ export function MfaChallengeScreen({ email }: { email: string | null }) {
       if (verifyError) {
         setError(toAuthMessage(verifyError));
         setCode("");
+      } else {
+        router.replace("/");
       }
     } catch {
       setError("通信できませんでした。インターネット接続を確認してください。");
