@@ -106,7 +106,10 @@ export function LoginScreen() {
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) setMessage(toAuthMessage(error));
-        else if (!data.session) {
+        else if (data.session) {
+          // メールの確認がない設定では、登録と同時にログインする。ログインと同じくホームから始める
+          router.replace("/");
+        } else {
           // メールの確認が必要な設定。登録済みのアドレスでも同じ案内にする(登録の有無を明かさない)
           setNotice(
             `${trimmed} に確認メールを送りました。メールのリンクを開くと登録が完了し、そのままログインします。`,
@@ -174,7 +177,7 @@ export function LoginScreen() {
           />
           {mode === "signUp" && (
             <p className="-mt-2 text-xs text-muted">
-              {PASSWORD_MIN_LENGTH}文字以上にしてください。登録すると確認メールが届き、メールのリンクを開くと登録が完了します。
+              {PASSWORD_MIN_LENGTH}文字以上にしてください。
             </p>
           )}
           {message && (
