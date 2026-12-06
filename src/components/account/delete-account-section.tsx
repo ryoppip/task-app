@@ -74,7 +74,7 @@ export function DeleteAccountSection() {
   return (
     <Card title="アカウントの削除">
       <p className="-mt-2 text-sm text-muted">
-        アカウントと、目標・習慣・達成の記録・XP・タスク・振り返りなど、すべてのデータを削除します。元に戻すことはできません。
+        アカウントと、目標・習慣・達成の記録・XP・タスクなど、すべてのデータを削除します。元に戻すことはできません。
       </p>
       <Button
         variant="secondary"

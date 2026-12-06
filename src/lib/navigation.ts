@@ -1,5 +1,4 @@
 import {
-  BookOpen,
   House,
   ListChecks,
   Settings,
@@ -36,12 +35,6 @@ export const PRIMARY_NAV: NavItem[] = [
 /** スマホでは「その他」にまとめる画面 */
 export const SECONDARY_NAV: NavItem[] = [
   { href: "/tasks", label: "タスク", shortLabel: "タスク", icon: ListChecks },
-  {
-    href: "/reviews",
-    label: "振り返り",
-    shortLabel: "振り返り",
-    icon: BookOpen,
-  },
   { href: "/settings", label: "設定", shortLabel: "設定", icon: Settings },
 ];
 

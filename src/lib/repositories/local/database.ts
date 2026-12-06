@@ -11,7 +11,6 @@ import {
 import { matchGoalPeriod, UNSORTED_GOAL_ID } from "@/lib/domain/goal";
 import { toDateKey } from "@/lib/date/date-key";
 import type {
-  DailyReview,
   Goal,
   Habit,
   HabitLog,
@@ -32,7 +31,6 @@ export interface LocalDatabaseState {
   xpTransactions: XpTransaction[];
   goals: Goal[];
   tasks: Task[];
-  dailyReviews: DailyReview[];
 }
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem">;
@@ -45,7 +43,6 @@ function createEmptyState(): LocalDatabaseState {
     xpTransactions: [],
     goals: [],
     tasks: [],
-    dailyReviews: [],
   };
 }
 

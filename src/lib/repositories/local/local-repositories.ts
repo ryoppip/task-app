@@ -312,32 +312,6 @@ export function createLocalRepositories({
     },
     tasks: createCrud("tasks"),
 
-    dailyReviews: {
-      async list() {
-        return db.read().dailyReviews;
-      },
-      async save(input) {
-        return db.write((state) => {
-          const existing = state.dailyReviews.find(
-            (review) => review.reviewDate === input.reviewDate,
-          );
-          if (existing) {
-            return patchEntity(state.dailyReviews, existing.id, input);
-          }
-          const review = { ...input, ...createEntity() };
-          state.dailyReviews.push(review);
-          return review;
-        });
-      },
-      async remove(id) {
-        db.write((state) => {
-          const index = state.dailyReviews.findIndex((item) => item.id === id);
-          if (index === -1) throw notFound();
-          state.dailyReviews.splice(index, 1);
-        });
-      },
-    },
-
     subscribeExternalChanges(listener) {
       const handleStorage = (event: StorageEvent) => {
         // key が null なのは全消去(clear)のとき

@@ -416,18 +416,4 @@ describe("関連データ", () => {
     await repos.tasks.remove(task.id);
     expect(await repos.tasks.list()).toEqual([]);
   });
-
-  it("振り返りは1日1件で上書きされる", async () => {
-    const base = {
-      reviewDate: TODAY,
-      accomplishments: "",
-      impression: "",
-      tomorrow: "",
-      memo: "",
-    };
-    const first = await repos.dailyReviews.save({ ...base, memo: "1回目" });
-    const second = await repos.dailyReviews.save({ ...base, memo: "2回目" });
-    expect(second.id).toBe(first.id);
-    expect(await repos.dailyReviews.list()).toEqual([second]);
-  });
 });

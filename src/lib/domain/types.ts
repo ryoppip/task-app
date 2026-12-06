@@ -111,11 +111,3 @@ export interface Task extends Entity {
   goalId: string | null;
   completedAt: Timestamp | null;
 }
-
-export interface DailyReview extends Entity {
-  reviewDate: DateKey;
-  accomplishments: string;
-  impression: string;
-  tomorrow: string;
-  memo: string;
-}

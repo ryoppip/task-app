@@ -2,7 +2,6 @@ import { isBodyType, isCharacterId } from "@/lib/character/characters";
 import { DEFAULT_GROWTH_PERIOD, isGrowthPeriod } from "@/lib/domain/growth";
 import type {
   Category,
-  DailyReview,
   Frequency,
   Goal,
   GoalPause,
@@ -81,17 +80,6 @@ export interface TaskRow {
   priority: TaskPriority;
   goal_id: string | null;
   completed_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface DailyReviewRow {
-  id: string;
-  review_date: string;
-  accomplishments: string;
-  impression: string;
-  tomorrow: string;
-  memo: string;
   created_at: string;
   updated_at: string;
 }
@@ -184,19 +172,6 @@ export function toTask(row: TaskRow): Task {
     priority: row.priority,
     goalId: row.goal_id,
     completedAt: toTimestamp(row.completed_at),
-  };
-}
-
-export function toDailyReview(row: DailyReviewRow): DailyReview {
-  return {
-    id: row.id,
-    createdAt: toTimestamp(row.created_at),
-    updatedAt: toTimestamp(row.updated_at),
-    reviewDate: row.review_date,
-    accomplishments: row.accomplishments,
-    impression: row.impression,
-    tomorrow: row.tomorrow,
-    memo: row.memo,
   };
 }
 

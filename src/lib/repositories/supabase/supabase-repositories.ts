@@ -5,14 +5,12 @@ import { RepositoryError } from "../errors";
 import type { Repositories } from "../types";
 import {
   toColumns,
-  toDailyReview,
   toGoal,
   toHabit,
   toHabitLog,
   toProfile,
   toTask,
   toXpTransaction,
-  type DailyReviewRow,
   type GoalRow,
   type HabitLogRow,
   type HabitRow,
@@ -283,33 +281,6 @@ export function createSupabaseRepositories(
       async remove(id) {
         const deleted = await rows<TaskRow>(
           client.from("tasks").delete().eq("id", id).select(),
-        );
-        if (deleted.length === 0) {
-          throw new RepositoryError("not_found", "対象のデータが見つかりません。");
-        }
-      },
-    },
-
-    dailyReviews: {
-      async list() {
-        return (await rows<DailyReviewRow>(client.from("daily_reviews").select("*"))).map(
-          toDailyReview,
-        );
-      },
-      async save(input) {
-        return toDailyReview(
-          await row<DailyReviewRow>(
-            client
-              .from("daily_reviews")
-              .upsert({ user_id: userId, ...toColumns(input) }, { onConflict: "user_id,review_date" })
-              .select()
-              .single(),
-          ),
-        );
-      },
-      async remove(id) {
-        const deleted = await rows<DailyReviewRow>(
-          client.from("daily_reviews").delete().eq("id", id).select(),
         );
         if (deleted.length === 0) {
           throw new RepositoryError("not_found", "対象のデータが見つかりません。");

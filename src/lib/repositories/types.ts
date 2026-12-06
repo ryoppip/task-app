@@ -1,6 +1,5 @@
 import type { DateKey } from "@/lib/date/date-key";
 import type {
-  DailyReview,
   Entity,
   Goal,
   Habit,
@@ -81,13 +80,6 @@ export interface AchievementRepository {
   cancel(input: HabitDay): Promise<HabitLog | null>;
 }
 
-export interface DailyReviewRepository {
-  list(): Promise<DailyReview[]>;
-  /** 同じ日の振り返りがあれば上書きする(1日1件) */
-  save(input: CreateInput<DailyReview>): Promise<DailyReview>;
-  remove(id: string): Promise<void>;
-}
-
 /** UI が依存する唯一のデータアクセス口。実装は local / supabase で差し替える */
 export interface Repositories {
   profile: ProfileRepository;
@@ -95,7 +87,6 @@ export interface Repositories {
   achievements: AchievementRepository;
   goals: GoalRepository;
   tasks: CrudRepository<Task>;
-  dailyReviews: DailyReviewRepository;
   /** 別タブなど、この画面の外で起きた変更を購読する。戻り値で解除 */
   subscribeExternalChanges(listener: () => void): () => void;
 }
