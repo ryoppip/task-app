@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ACCOUNT_DELETED_KEY } from "@/components/account/delete-account-section";
+import { ForgotPasswordForm } from "./forgot-password-form";
 import { CharacterFigure } from "@/components/character/character-figure";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -65,6 +66,7 @@ export function LoginScreen() {
     }
   }
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [forgot, setForgot] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -143,6 +145,15 @@ export function LoginScreen() {
           </p>
         </div>
 
+        {forgot ? (
+          <ForgotPasswordForm
+            initialEmail={email}
+            onBack={() => {
+              setForgot(false);
+              setMessage(null);
+            }}
+          />
+        ) : (
         <form
           onSubmit={handleSubmit}
           noValidate
@@ -214,7 +225,17 @@ export function LoginScreen() {
           <Button type="submit" disabled={isSubmitting} className="w-full">
             {mode === "signIn" ? "ログイン" : "登録する"}
           </Button>
+          {mode === "signIn" && (
+            <button
+              type="button"
+              onClick={() => setForgot(true)}
+              className="mx-auto block min-h-11 text-sm text-primary-strong underline-offset-4 hover:underline"
+            >
+              パスワードを忘れた方
+            </button>
+          )}
         </form>
+        )}
       </div>
     </main>
   );

@@ -30,6 +30,8 @@ export function toAuthMessage(error: AuthError): string {
       return "コードが違うか、期限が切れています。認証アプリに表示されている新しいコードを入力してください。";
     case "mfa_challenge_expired":
       return "時間がたちすぎました。もう一度コードを入力してください。";
+    case "same_password":
+      return "今と同じパスワードです。別のパスワードにしてください。";
     case "insufficient_aal":
     case "reauthentication_needed":
       return "安全のため、もう一度ログインしてからお試しください。";
