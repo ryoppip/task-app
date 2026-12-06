@@ -1,8 +1,9 @@
 import type { Weekday } from "@/lib/date/date-key";
 import type { CreateInput } from "@/lib/repositories/types";
-import type { Category, Frequency, Habit, Target } from "./types";
+import type { Category, Frequency, Habit, Target, TimeOfDay } from "./types";
 
-export type HabitInput = Omit<CreateInput<Habit>, "archivedAt">;
+/** 並び順は保存側が決める(新しい習慣はいちばん後ろ) */
+export type HabitInput = Omit<CreateInput<Habit>, "archivedAt" | "sortOrder">;
 /** 目標を決める前の習慣の中身(おすすめの習慣など) */
 export type HabitTemplate = Omit<HabitInput, "goalId">;
 
@@ -54,6 +55,61 @@ export const WEEKLY_TIMES_RANGE = { min: 1, max: 6 } as const;
 export const TARGET_RANGE = { min: 1, max: 999 } as const;
 
 /** フォームの入力値。数値も入力途中の文字列のまま持つ */
+/** 時間帯。この順に表示する */
+export const TIMES_OF_DAY: readonly { id: TimeOfDay; label: string }[] = [
+  { id: "morning", label: "朝" },
+  { id: "daytime", label: "昼" },
+  { id: "evening", label: "夜" },
+  { id: "anytime", label: "いつでも" },
+];
+
+export function timeOfDayLabel(timeOfDay: TimeOfDay): string {
+  return TIMES_OF_DAY.find(({ id }) => id === timeOfDay)?.label ?? "";
+}
+
+export function isTimeOfDay(value: unknown): value is TimeOfDay {
+  return TIMES_OF_DAY.some(({ id }) => id === value);
+}
+
+/** 並び順(sortOrder)→作った順 */
+export function sortHabits<T extends Pick<Habit, "sortOrder" | "createdAt">>(
+  habits: T[],
+): T[] {
+  return habits.toSorted(
+    (a, b) => a.sortOrder - b.sortOrder || a.createdAt.localeCompare(b.createdAt),
+  );
+}
+
+/**
+ * 今日の習慣の並び: 時間帯(朝→昼→夜→いつでも)ごとにまとめ、
+ * その中は目標の並び(goalIds の順)→習慣の並び順
+ */
+export function groupByTimeOfDay<
+  T extends Pick<Habit, "timeOfDay" | "goalId" | "sortOrder" | "createdAt">,
+>(habits: T[], goalIds: string[]): { timeOfDay: TimeOfDay; label: string; habits: T[] }[] {
+  const goalRank = (goalId: string) => {
+    const index = goalIds.indexOf(goalId);
+    return index === -1 ? goalIds.length : index;
+  };
+  return TIMES_OF_DAY.map(({ id, label }) => ({
+    timeOfDay: id,
+    label,
+    habits: sortHabits(habits.filter((habit) => habit.timeOfDay === id)).toSorted(
+      (a, b) => goalRank(a.goalId) - goalRank(b.goalId),
+    ),
+  })).filter((group) => group.habits.length > 0);
+}
+
+/** 1つ上(-1)・下(+1)に動かしたあとの、ID の並び。端なら null */
+export function moveInOrder(ids: string[], id: string, direction: -1 | 1): string[] | null {
+  const index = ids.indexOf(id);
+  const target = index + direction;
+  if (index === -1 || target < 0 || target >= ids.length) return null;
+  const next = [...ids];
+  [next[index], next[target]] = [next[target] ?? id, next[index] ?? id];
+  return next;
+}
+
 export interface HabitDraft {
   goalId: string;
   name: string;
@@ -66,6 +122,7 @@ export interface HabitDraft {
   targetValue: string;
   targetUnit: Target["unit"];
   icon: string;
+  timeOfDay: TimeOfDay;
 }
 
 export type HabitDraftErrors = Partial<
@@ -88,6 +145,7 @@ export function createEmptyDraft(goalId: string): HabitDraft {
     targetValue: "",
     targetUnit: "minutes",
     icon: "circle-check",
+    timeOfDay: "anytime",
   };
 }
 
@@ -104,6 +162,7 @@ export function toDraft(habit: HabitInput): HabitDraft {
     targetValue: target ? String(target.value) : "",
     targetUnit: target?.unit ?? "minutes",
     icon: habit.icon,
+    timeOfDay: habit.timeOfDay,
   };
 }
 
@@ -168,6 +227,7 @@ export function validateHabitDraft(draft: HabitDraft): HabitDraftResult {
       frequency,
       target,
       icon: draft.icon,
+      timeOfDay: draft.timeOfDay,
     },
   };
 }
@@ -181,6 +241,7 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
     frequency: { type: "weekly", times: 3 },
     target: null,
     icon: "dumbbell",
+    timeOfDay: "anytime",
   },
   {
     name: "プログラミング学習",
@@ -189,6 +250,7 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
     frequency: { type: "daily" },
     target: { value: 30, unit: "minutes" },
     icon: "code",
+    timeOfDay: "anytime",
   },
   {
     name: "ブログ更新",
@@ -197,6 +259,7 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
     frequency: { type: "weekly", times: 1 },
     target: null,
     icon: "pen-line",
+    timeOfDay: "anytime",
   },
   {
     name: "読書",
@@ -205,6 +268,7 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
     frequency: { type: "daily" },
     target: { value: 15, unit: "minutes" },
     icon: "book-open",
+    timeOfDay: "anytime",
   },
   {
     name: "ストレッチ",
@@ -213,5 +277,6 @@ export const HABIT_PRESETS: readonly HabitTemplate[] = [
     frequency: { type: "daily" },
     target: null,
     icon: "person-standing",
+    timeOfDay: "anytime",
   },
 ];

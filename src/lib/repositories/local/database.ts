@@ -9,6 +9,7 @@ import {
   isGrowthPeriod,
 } from "@/lib/domain/growth";
 import { matchGoalPeriod, UNSORTED_GOAL_ID } from "@/lib/domain/goal";
+import { isTimeOfDay } from "@/lib/domain/habit";
 import { toDateKey } from "@/lib/date/date-key";
 import type {
   Goal,
@@ -88,6 +89,14 @@ function parseState(raw: string): LocalDatabaseState {
     growthPeriod: merged.profile?.growthPeriod ?? DEFAULT_GROWTH_PERIOD,
   };
   merged.goals = merged.goals.map((goal) => normalizeGoal(goal, defaults));
+  // 時間帯・並び順の導入前の習慣は「いつでも」・作った順にする
+  const byCreated = merged.habits.toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+  merged.habits = merged.habits.map((habit) => ({
+    ...habit,
+    timeOfDay: isTimeOfDay(habit.timeOfDay) ? habit.timeOfDay : "anytime",
+    sortOrder:
+      typeof habit.sortOrder === "number" ? habit.sortOrder : byCreated.indexOf(habit),
+  }));
   assignUnsortedHabits(merged);
   return merged;
 }

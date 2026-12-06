@@ -55,6 +55,7 @@ async function createHabit(xp = 50, goalId?: string) {
     frequency: { type: "daily" },
     target: null,
     icon: "dumbbell",
+    timeOfDay: "anytime",
   });
 }
 
@@ -209,6 +210,30 @@ describe("関連データ", () => {
     await expect(createHabit(50, goal.id)).rejects.toMatchObject({
       code: "invalid_input",
     });
+  });
+
+  it("新しい習慣はいちばん後ろに並び、並べ替えられる", async () => {
+    const goal = await createGoal();
+    const a = await createHabit(10, goal.id);
+    const b = await createHabit(10, goal.id);
+    expect([a.sortOrder, b.sortOrder]).toEqual([0, 1]);
+    await repos.habits.reorder([b.id, a.id]);
+    const habits = await repos.habits.list();
+    expect(habits.find((x) => x.id === b.id)?.sortOrder).toBe(0);
+    expect(habits.find((x) => x.id === a.id)?.sortOrder).toBe(1);
+  });
+
+  it("時間帯・並び順のない以前の習慣は「いつでも」・作った順", async () => {
+    const base = { goalId: UNSORTED_GOAL_ID, category: "life", xp: 10, frequency: { type: "daily" }, target: null, icon: "pen-line", archivedAt: null };
+    data.set(LOCAL_STORAGE_KEY, JSON.stringify({ version: 1, state: { habits: [
+      { ...base, id: "late", name: "後", createdAt: "2026-11-02T00:00:00.000Z", updatedAt: "2026-11-02T00:00:00.000Z" },
+      { ...base, id: "early", name: "先", createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z" },
+    ] } }));
+    const habits = await repos.habits.list();
+    expect(habits.map((x) => [x.id, x.timeOfDay, x.sortOrder])).toEqual([
+      ["late", "anytime", 1],
+      ["early", "anytime", 0],
+    ]);
   });
 
   it("習慣を別の目標に移せる。終えた目標には移せない", async () => {

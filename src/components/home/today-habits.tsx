@@ -11,7 +11,7 @@ import { useHabitLogs } from "@/hooks/use-habit-logs";
 import { useHabits } from "@/hooks/use-habits";
 import { useToday } from "@/hooks/use-today";
 import { formatDateLabel } from "@/lib/date/format";
-import { targetLabel } from "@/lib/domain/habit";
+import { groupByTimeOfDay, targetLabel } from "@/lib/domain/habit";
 import { isAchieved, isDueOn } from "@/lib/domain/schedule";
 import { toErrorMessage } from "@/lib/repositories/errors";
 
@@ -44,6 +44,13 @@ export function TodayHabits() {
   }
 
   const due = habits.filter((habit) => isDueOn(habit, today, logs));
+  // 時間帯(朝・昼・夜・いつでも)ごとに、目標の順→並び順で並べる
+  const groups = groupByTimeOfDay(
+    due,
+    goals.map((goal) => goal.id),
+  );
+  // 「いつでも」だけなら見出しは出さない
+  const showGroupLabels = groups.some((group) => group.timeOfDay !== "anytime");
   const done = due.filter((habit) => isAchieved(logs, habit.id, today));
   const goalName = (goalId: string) =>
     goals.find((goal) => goal.id === goalId)?.name;
@@ -97,8 +104,15 @@ export function TodayHabits() {
             </p>
           )}
 
+          {groups.map((group) => (
+          <section key={group.timeOfDay} aria-label={group.label}>
+          {showGroupLabels && (
+            <h3 className="mt-2 border-b border-line pb-1 text-xs font-semibold text-muted">
+              {group.label}
+            </h3>
+          )}
           <ul className="divide-y divide-line">
-            {due.map((habit) => {
+            {group.habits.map((habit) => {
               const achieved = isAchieved(logs, habit.id, today);
               return (
                 <li key={habit.id} className="flex items-center gap-3 py-3">
@@ -133,6 +147,8 @@ export function TodayHabits() {
               );
             })}
           </ul>
+          </section>
+          ))}
         </>
       )}
     </Card>

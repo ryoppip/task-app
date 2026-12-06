@@ -177,7 +177,14 @@ export function createLocalRepositories({
       async create(input) {
         return db.write((state) => {
           assertActiveGoal(state, input.goalId);
-          const habit: Habit = { ...input, archivedAt: null, ...createEntity() };
+          const sortOrder =
+            Math.max(-1, ...state.habits.map((item) => item.sortOrder)) + 1;
+          const habit: Habit = {
+            ...input,
+            sortOrder,
+            archivedAt: null,
+            ...createEntity(),
+          };
           state.habits.push(habit);
           return habit;
         });
@@ -195,6 +202,14 @@ export function createLocalRepositories({
         return db.write((state) =>
           patchEntity(state.habits, id, { archivedAt: timestamp() }),
         );
+      },
+      async reorder(ids) {
+        db.write((state) => {
+          ids.forEach((id, index) => {
+            const habit = state.habits.find((item) => item.id === id);
+            if (habit) habit.sortOrder = index;
+          });
+        });
       },
     },
 

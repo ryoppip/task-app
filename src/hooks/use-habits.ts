@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import type { HabitInput } from "@/lib/domain/habit";
+import { sortHabits, type HabitInput } from "@/lib/domain/habit";
 import { habitsQuery } from "@/lib/query/queries";
 import { useRepository, useRepositoryQuery } from "./use-repository";
 
@@ -47,6 +47,31 @@ export function useHabits() {
     [repositories, refresh],
   );
 
+  /** 並べ替え。押した瞬間に画面へ反映し、保存後に読み直す */
+  const reorderHabits = useCallback(
+    async (ids: string[]) => {
+      const current = queryStore.getSnapshot(habitsQuery).data;
+      if (current) {
+        const order = new Map(ids.map((id, index) => [id, index]));
+        queryStore.setData(
+          habitsQuery,
+          sortHabits(
+            current.map((habit) => {
+              const index = order.get(habit.id);
+              return index === undefined ? habit : { ...habit, sortOrder: index };
+            }),
+          ),
+        );
+      }
+      try {
+        await repositories.habits.reorder(ids);
+      } finally {
+        await refresh();
+      }
+    },
+    [repositories, queryStore, refresh],
+  );
+
   const archiveHabit = useCallback(
     async (id: string) => {
       await repositories.habits.archive(id);
@@ -63,6 +88,7 @@ export function useHabits() {
     createHabit,
     updateHabit,
     moveHabit,
+    reorderHabits,
     archiveHabit,
   };
 }

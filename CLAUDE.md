@@ -41,6 +41,7 @@ Next.js は学習データと仕様が異なる場合がある。詳細は @AGEN
 - 色は `src/app/globals.css`(キャラクターの配色は `src/app/characters.css`)のトークンだけを使う(Tailwind の既定パレットは無効)。文字とボタンの緑は `primary-strong`、図形は `primary`
 - 習慣は必ず取り組み中の目標に1つ属する(`goalId` 必須)。目標を終える・削除すると、その目標の習慣もアーカイブされる(記録と XP は残す)。削除は `deletedAt` を付けて画面から隠すだけで、目標・習慣とも物理削除しない
 - チャレンジ(期限のある目標の経過日数・達成率・一時停止)は画面から一旦外している。計算は `src/lib/domain/challenge.ts`、一時停止はリポジトリ(`goals.pause`・`resume`)に残してあり、戻すときに使う
+- 習慣には時間帯(朝・昼・夜・いつでも、`timeOfDay`)と並び順(`sortOrder`)がある。目標カードの上へ・下へで並べ替え(`habits.reorder`)、ホームの今日の習慣は時間帯ごと→目標の順→並び順(`groupByTimeOfDay`)
 - タスクは1回きりのやること(関連する目標は任意)。習慣の達成とは別物で、完了しても XP は付けない。並び順と期限の表示は `src/lib/domain/task.ts`
 - コレクション(育てたキャラクターと動物の図鑑)は `src/lib/domain/collection.ts`。分析やグラフは置かず、シンプルに保つ。振り返り機能はなくした(Supabase の `daily_reviews` テーブルは残っているが使わない)
 - 累計 XP は `xpTransactions` の合計を正とする。達成・取消は必ず `repositories.achievements` を通す

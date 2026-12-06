@@ -1,10 +1,10 @@
 "use client";
 
-import { Flame, History, Pencil, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Flame, History, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { DateKey } from "@/lib/date/date-key";
 import { addDays, eachDay, startOfWeek } from "@/lib/date/date-key";
-import { frequencyLabel, targetLabel } from "@/lib/domain/habit";
+import { frequencyLabel, targetLabel, timeOfDayLabel } from "@/lib/domain/habit";
 import {
   getStreak,
   isAchieved,
@@ -24,6 +24,9 @@ interface HabitCardProps {
   onToggle: (habit: Habit, date: DateKey) => void;
   onEdit: (habit: Habit) => void;
   onArchive: (habit: Habit) => void;
+  /** 並べ替え。上(-1)・下(+1)へ動かせないときは undefined */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }
 
 const ICON_BUTTON =
@@ -37,6 +40,8 @@ export function HabitCard({
   onToggle,
   onEdit,
   onArchive,
+  onMoveUp,
+  onMoveDown,
 }: HabitCardProps) {
   const [showHistory, setShowHistory] = useState(false);
   const achievedToday = isAchieved(logs, habit.id, today);
@@ -58,6 +63,11 @@ export function HabitCard({
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-semibold">{habit.name}</h3>
           <p className="mt-1 flex flex-wrap gap-1.5 text-xs">
+            {habit.timeOfDay !== "anytime" && (
+              <span className="rounded-full border border-line px-2 py-0.5 font-semibold">
+                {timeOfDayLabel(habit.timeOfDay)}
+              </span>
+            )}
             <span className="rounded-full bg-secondary px-2 py-0.5 font-semibold">
               {frequency.type === "weekdays"
                 ? `毎週 ${frequencyLabel(frequency)}`
@@ -102,7 +112,27 @@ export function HabitCard({
         </p>
       </div>
 
-      <div className="mt-2 -mb-2 flex flex-wrap justify-end gap-1 border-t border-line pt-1">
+      <div className="mt-2 -mb-2 flex flex-wrap items-center justify-end gap-1 border-t border-line pt-1">
+        <div className="mr-auto flex">
+          <button
+            type="button"
+            aria-label={`${habit.name}を上へ`}
+            disabled={!onMoveUp}
+            onClick={onMoveUp}
+            className={`${ICON_BUTTON} px-2 disabled:opacity-30`}
+          >
+            <ArrowUp aria-hidden className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label={`${habit.name}を下へ`}
+            disabled={!onMoveDown}
+            onClick={onMoveDown}
+            className={`${ICON_BUTTON} px-2 disabled:opacity-30`}
+          >
+            <ArrowDown aria-hidden className="size-4" />
+          </button>
+        </div>
         <button
           type="button"
           aria-expanded={showHistory}

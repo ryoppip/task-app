@@ -45,6 +45,7 @@ export function GoalsManager() {
   const { tasks } = useTasks();
   const [dialog, setDialog] = useState<DialogState>({ type: "closed" });
   const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [reorderError, setReorderError] = useState<string | null>(null);
   const close = () => setDialog({ type: "closed" });
 
   const { goals, archivedGoals } = goalsState;
@@ -116,6 +117,12 @@ export function GoalsManager() {
         </div>
       )}
 
+      {reorderError && (
+        <p role="alert" className="text-sm text-danger">
+          {reorderError}
+        </p>
+      )}
+
       {achievement.error && (
         <p role="alert" className="text-sm text-danger">
           {achievement.error}
@@ -160,6 +167,12 @@ export function GoalsManager() {
             onDelete={(target) =>
               openConfirm({ type: "deleteGoal", goal: target })
             }
+            onReorder={(ids) => {
+              setReorderError(null);
+              void habitsState.reorderHabits(ids).catch((cause: unknown) => {
+                setReorderError(toErrorMessage(cause));
+              });
+            }}
             openTaskCount={
               tasks?.filter(
                 (task) => task.goalId === goal.id && task.completedAt === null,

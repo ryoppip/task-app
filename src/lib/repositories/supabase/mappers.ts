@@ -1,5 +1,6 @@
 import { isBodyType, isCharacterId } from "@/lib/character/characters";
 import { DEFAULT_GROWTH_PERIOD, isGrowthPeriod } from "@/lib/domain/growth";
+import { isTimeOfDay } from "@/lib/domain/habit";
 import type {
   Category,
   Frequency,
@@ -50,6 +51,8 @@ export interface HabitRow {
   frequency: Frequency;
   target: Target | null;
   icon: string;
+  time_of_day: string;
+  sort_order: number;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -136,6 +139,8 @@ export function toHabit(row: HabitRow): Habit {
     frequency: row.frequency,
     target: row.target,
     icon: row.icon,
+    timeOfDay: isTimeOfDay(row.time_of_day) ? row.time_of_day : "anytime",
+    sortOrder: row.sort_order,
     archivedAt: toTimestamp(row.archived_at),
   };
 }

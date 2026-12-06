@@ -167,6 +167,9 @@ export function createSupabaseRepositories(
           ),
         );
       },
+      async reorder(ids) {
+        await run(client.rpc("reorder_habits", { p_ids: ids }));
+      },
     },
 
     achievements: {

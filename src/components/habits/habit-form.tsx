@@ -7,6 +7,7 @@ import type { Weekday } from "@/lib/date/date-key";
 import {
   CATEGORIES,
   createEmptyDraft,
+  TIMES_OF_DAY,
   toDraft,
   validateHabitDraft,
   WEEKDAYS,
@@ -195,6 +196,23 @@ export function HabitForm({
           </select>
         </div>
       </div>
+
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium">時間帯</legend>
+        <div className="flex flex-wrap gap-2">
+          {TIMES_OF_DAY.map(({ id: value, label }) => (
+            <ChoiceChip
+              key={value}
+              type="radio"
+              name={`${id}-time`}
+              checked={draft.timeOfDay === value}
+              onChange={() => update({ timeOfDay: value })}
+            >
+              {label}
+            </ChoiceChip>
+          ))}
+        </div>
+      </fieldset>
 
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">実施頻度</legend>

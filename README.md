@@ -57,6 +57,7 @@ npm run dev                  # http://localhost:3000
    | `20261203000000_drop_import_local_data.sql` | 使わなくなった関数の削除 |
    | `20261203010000_require_mfa.sql` | 二段階認証を有効にした人はコード確認後でないと読み書きできないようにする |
    | `20261203020000_delete_account.sql` | アカウント削除 |
+   | `20261207000000_habit_order.sql` | 習慣の時間帯と並び順 |
 
 4. **Authentication** の設定
    - **Sign In / Providers**: Email を有効にし、**Confirm email** をオン

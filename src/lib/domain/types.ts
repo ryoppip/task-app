@@ -19,6 +19,9 @@ export type Category =
   | "life"
   | "other";
 
+/** 習慣をやる時間帯 */
+export type TimeOfDay = "morning" | "daytime" | "evening" | "anytime";
+
 export type Frequency =
   | { type: "daily" }
   | { type: "weekdays"; days: Weekday[] }
@@ -47,6 +50,9 @@ export interface Habit extends Entity {
   target: Target | null;
   /** Lucide のアイコン名 */
   icon: string;
+  timeOfDay: TimeOfDay;
+  /** 並び順(小さいほど上)。同じ値なら作った順 */
+  sortOrder: number;
   archivedAt: Timestamp | null;
 }
 

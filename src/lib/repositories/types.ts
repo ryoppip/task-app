@@ -30,12 +30,15 @@ export interface ProfileRepository {
 export interface HabitRepository {
   /** アーカイブ済みも含む */
   list(): Promise<Habit[]>;
-  create(input: Omit<CreateInput<Habit>, "archivedAt">): Promise<Habit>;
+  /** 新しい習慣は、いちばん後ろに並ぶ */
+  create(input: Omit<CreateInput<Habit>, "archivedAt" | "sortOrder">): Promise<Habit>;
   update(
     id: string,
-    patch: Omit<UpdateInput<Habit>, "archivedAt">,
+    patch: Omit<UpdateInput<Habit>, "archivedAt" | "sortOrder">,
   ): Promise<Habit>;
   archive(id: string): Promise<Habit>;
+  /** 渡した順に並べ直す(先頭が上) */
+  reorder(ids: string[]): Promise<void>;
 }
 
 /** 習慣の記録を残すため、目標の物理削除は提供しない */

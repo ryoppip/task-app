@@ -3,6 +3,9 @@ import { formatDateLabel } from "@/lib/date/format";
 import {
   createEmptyDraft,
   frequencyLabel,
+  groupByTimeOfDay,
+  moveInOrder,
+  sortHabits,
   HABIT_PRESETS,
   HABIT_XP,
   toDraft,
@@ -33,6 +36,7 @@ describe("validateHabitDraft", () => {
         frequency: { type: "daily" },
         target: { value: 20, unit: "minutes" },
         icon: "circle-check",
+        timeOfDay: "anytime",
       },
     });
   });
@@ -100,5 +104,55 @@ describe("表示用の文字列", () => {
 
   it("日付", () => {
     expect(formatDateLabel("2026-11-25")).toBe("11月25日(水)");
+  });
+});
+
+describe("時間帯と並び順", () => {
+  const h = (id: string, overrides: Partial<{ timeOfDay: "morning" | "daytime" | "evening" | "anytime"; goalId: string; sortOrder: number; createdAt: string }> = {}) => ({
+    id,
+    timeOfDay: "anytime" as const,
+    goalId: "g1",
+    sortOrder: 0,
+    createdAt: "2026-11-01T00:00:00.000Z",
+    ...overrides,
+  });
+
+  it("並び順→作った順", () => {
+    const habits = [
+      h("c", { sortOrder: 1 }),
+      h("b", { sortOrder: 0, createdAt: "2026-11-02T00:00:00.000Z" }),
+      h("a", { sortOrder: 0 }),
+    ];
+    expect(sortHabits(habits).map((x) => x.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("時間帯ごとに朝→昼→夜→いつでも。中は目標の順→並び順。空の時間帯は出さない", () => {
+    const groups = groupByTimeOfDay(
+      [
+        h("any", {}),
+        h("night2", { timeOfDay: "evening", goalId: "g1", sortOrder: 1 }),
+        h("night1", { timeOfDay: "evening", goalId: "g2", sortOrder: 0 }),
+        h("morning", { timeOfDay: "morning" }),
+      ],
+      ["g1", "g2"],
+    );
+    expect(groups.map((g) => [g.label, g.habits.map((x) => x.id)])).toEqual([
+      ["朝", ["morning"]],
+      ["夜", ["night2", "night1"]],
+      ["いつでも", ["any"]],
+    ]);
+  });
+
+  it("上へ・下へ。端では動かさない", () => {
+    expect(moveInOrder(["a", "b", "c"], "b", -1)).toEqual(["b", "a", "c"]);
+    expect(moveInOrder(["a", "b", "c"], "b", 1)).toEqual(["a", "c", "b"]);
+    expect(moveInOrder(["a", "b", "c"], "a", -1)).toBeNull();
+    expect(moveInOrder(["a", "b", "c"], "c", 1)).toBeNull();
+    expect(moveInOrder(["a"], "x", 1)).toBeNull();
+  });
+
+  it("時間帯はフォームに入れ直しても同じ", () => {
+    const result = validateHabitDraft({ ...createEmptyDraft("g1"), name: "朝ラン", timeOfDay: "morning" });
+    expect(result.ok && result.value.timeOfDay).toBe("morning");
   });
 });

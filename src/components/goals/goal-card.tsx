@@ -12,7 +12,7 @@ import { getCharacterName } from "@/lib/character/characters";
 import { Character } from "@/components/character/character";
 import { GrowthStageList } from "@/components/character/growth-stage-list";
 import { GrowthInfo } from "./growth-info";
-import { HABIT_PRESETS, type HabitInput } from "@/lib/domain/habit";
+import { HABIT_PRESETS, moveInOrder, type HabitInput } from "@/lib/domain/habit";
 import type { Goal, Habit, HabitLog } from "@/lib/domain/types";
 
 interface GoalCardProps {
@@ -34,6 +34,8 @@ interface GoalCardProps {
   onDelete: (goal: Goal) => void;
   /** この目標の未完了タスクの数 */
   openTaskCount: number;
+  /** 習慣を並べ替える(この目標の習慣の ID を、新しい順で渡す) */
+  onReorder: (ids: string[]) => void;
 }
 
 const TEXT_BUTTON =
@@ -55,12 +57,19 @@ export function GoalCard({
   onArchive,
   onDelete,
   openTaskCount,
+  onReorder,
 }: GoalCardProps) {
   // 期限までの残り日数(今日を含む)
   const remaining =
     goal.dueDate === null ? null : diffDays(today, goal.dueDate) + 1;
   const headingId = `goal-${goal.id}`;
   const growth = getGoalGrowth(goal, allHabits, logs);
+  const habitIds = habits.map((habit) => habit.id);
+  /** 動かせるときだけ、動かす処理を返す */
+  const move = (id: string, direction: -1 | 1) => {
+    const next = moveInOrder(habitIds, id, direction);
+    return next ? () => onReorder(next) : undefined;
+  };
 
   return (
     <section
@@ -176,6 +185,8 @@ export function GoalCard({
                 onToggle={onToggle}
                 onEdit={onEditHabit}
                 onArchive={onArchiveHabit}
+                onMoveUp={move(habit.id, -1)}
+                onMoveDown={move(habit.id, 1)}
               />
             ))}
           </ul>
