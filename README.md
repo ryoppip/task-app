@@ -102,6 +102,10 @@ supabase/migrations/  テーブル・RLS・関数の SQL
 
 開発のルールは [`CLAUDE.md`](CLAUDE.md) にまとめています。
 
+## ホーム画面のアイコン
+
+スマホの「ホーム画面に追加」で使うアイコンは `src/app/apple-icon.png`(iPhone)と `public/icons/`(Android)、アプリとして開く設定は `src/app/manifest.ts` です。ブラウザのタブの小さなアイコンは `src/app/icon.svg` です。
+
 ## キャラクターの画像を差し替える
 
 `public/character/<キャラクターID>/<slim|chubby>/stage-1.png` 〜 `stage-5.png` を置くと、その段階は SVG の代わりに画像で表示されます(再ビルドが必要)。キャラクター ID は `src/lib/character/characters.ts` にあります。
