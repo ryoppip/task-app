@@ -1,6 +1,5 @@
 import {
   addDays,
-  diffDays,
   eachDay,
   endOfMonth,
   startOfMonth,
@@ -54,45 +53,6 @@ export function yearGrid(today: DateKey, weeks = 53): DateKey[][] {
   return Array.from({ length: weeks }, (_, week) =>
     eachDay(addDays(firstWeek, week * 7), addDays(firstWeek, week * 7 + 6)),
   );
-}
-
-export interface StackSummary {
-  /** 達成の合計回数 */
-  total: number;
-  /** 習慣を1つ以上できた日数 */
-  activeDays: number;
-  /** 今も続いている連続日数(今日まだでも、昨日まで続いていれば数える) */
-  currentStreak: number;
-  /** いちばん長かった連続日数 */
-  longestStreak: number;
-}
-
-export function summarize(logs: LogKey[], today: DateKey): StackSummary {
-  const counts = countByDay(logs);
-  const days = [...counts.keys()].filter((day) => day <= today).toSorted();
-
-  let longest = 0;
-  let run = 0;
-  let previous: DateKey | null = null;
-  for (const day of days) {
-    run = previous !== null && diffDays(previous, day) === 1 ? run + 1 : 1;
-    longest = Math.max(longest, run);
-    previous = day;
-  }
-
-  let current = 0;
-  let cursor = counts.has(today) ? today : addDays(today, -1);
-  while (counts.has(cursor)) {
-    current += 1;
-    cursor = addDays(cursor, -1);
-  }
-
-  return {
-    total: logs.length,
-    activeDays: days.length,
-    currentStreak: current,
-    longestStreak: longest,
-  };
 }
 
 export interface DayDetail {

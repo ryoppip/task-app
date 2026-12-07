@@ -43,7 +43,7 @@ Next.js は学習データと仕様が異なる場合がある。詳細は @AGEN
 - チャレンジ(期限のある目標の経過日数・達成率・一時停止)は画面から一旦外している。計算は `src/lib/domain/challenge.ts`、一時停止はリポジトリ(`goals.pause`・`resume`)に残してあり、戻すときに使う
 - 習慣には時間帯(朝・昼・夜・いつでも、`timeOfDay`)と並び順(`sortOrder`)がある。目標カードの上へ・下へで並べ替え(`habits.reorder`)、ホームの今日の習慣は時間帯ごと→目標の順→並び順(`groupByTimeOfDay`)
 - タスクは1回きりのやること(関連する目標は任意)。習慣の達成とは別物で、完了しても XP は付けない。並び順と期限の表示は `src/lib/domain/task.ts`
-- コレクション(育てたキャラクターと動物の図鑑)は `src/lib/domain/collection.ts`。積み上げ(連続日数などの数字と、できた日ほど濃くなるカレンダー)は `src/lib/domain/stack.ts`。グラフは置かず、シンプルに保つ。振り返り機能はなくした(Supabase の `daily_reviews` テーブルは残っているが使わない)
+- コレクション(育てたキャラクターと動物の図鑑)は `src/lib/domain/collection.ts`。積み上げ(できた日ほど濃くなるカレンダーだけ。数字のまとめや絞り込みは置かない)は `src/lib/domain/stack.ts`。グラフは置かず、シンプルに保つ。振り返り機能はなくした(Supabase の `daily_reviews` テーブルは残っているが使わない)
 - 累計 XP は `xpTransactions` の合計を正とする。達成・取消は必ず `repositories.achievements` を通す
 - データの保存先は `src/lib/repositories/index.ts` だけで選ぶ。`.env.local` に `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` があれば Supabase(メールとパスワードでログイン)、空なら localStorage。Supabase では全テーブルに RLS をかけ、達成・取消(`complete_habit`/`cancel_habit`)、目標を終える・削除(`end_goal`)は1つのトランザクションの関数で行う。ログイン前に localStorage へ記録したデータを Supabase へ取り込む機能は置かない(ほかのユーザーには不要なため)。達成記録と XP 履歴は関数からしか書き込めない。secret key はアプリに入れない。二段階認証(認証アプリの TOTP)は各自が設定で有効にでき、有効な人はコード確認後(aal2)でないとアプリにもデータにも入れない(RLS の restrictive ポリシーと関数の `is_mfa_satisfied`)。ログアウトはその端末だけ(`scope: "local"`)。パスワードを忘れたら、ログイン画面からメールで再設定する(リンクから戻ると、新しいパスワードを決めるまでアプリに入れない)。アカウント削除は関数 `delete_account`(パスワードを確かめて auth.users を消し、データは cascade で消える)
 - e2e などで localStorage 版を確かめるときは、`NEXT_PUBLIC_SUPABASE_URL=` のように空にしてビルドする
