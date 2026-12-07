@@ -37,7 +37,7 @@ export function StackOverview() {
   return (
     <Card>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <p className="text-sm text-muted">習慣ができた日ほど、濃い緑になります。</p>
+        <p className="text-sm text-muted">習慣を1つでもできた日に、〇が付いて溜まっていきます。</p>
         <div className="w-40">
           <SegmentedControl legend="表示" options={MODE_OPTIONS} value={mode} onChange={setMode} />
         </div>

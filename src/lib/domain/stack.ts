@@ -22,15 +22,6 @@ export function countByDay(logs: LogKey[]): Map<DateKey, number> {
   return counts;
 }
 
-/** カレンダーの濃さ(0〜4)。0 は記録なし、4 は4つ以上 */
-export type HeatLevel = 0 | 1 | 2 | 3 | 4;
-
-export function heatLevel(count: number): HeatLevel {
-  if (count <= 0) return 0;
-  if (count >= 4) return 4;
-  return count as HeatLevel;
-}
-
 /** 月のカレンダー。月曜始まりの週ごとに、月の外の日は null */
 export function monthGrid(month: MonthKey): (DateKey | null)[][] {
   const first = startOfMonth(month);

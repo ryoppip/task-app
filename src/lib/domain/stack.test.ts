@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   countByDay,
   dayDetail,
-  heatLevel,
   monthGrid,
   yearGrid,
 } from "./stack";
@@ -10,10 +9,9 @@ import {
 const log = (logDate: string, habitId = "h1", xpAwarded = 10) => ({ habitId, logDate, xpAwarded });
 
 describe("カレンダー", () => {
-  it("日ごとの達成数と濃さ", () => {
+  it("日ごとの達成数", () => {
     const counts = countByDay([log("2026-11-02"), log("2026-11-02", "h2"), log("2026-11-03")]);
     expect(counts.get("2026-11-02")).toBe(2);
-    expect([0, 1, 2, 3, 4, 9].map(heatLevel)).toEqual([0, 1, 2, 3, 4, 4]);
   });
 
   it("月のカレンダーは月曜始まりで、月の外は null", () => {
