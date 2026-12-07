@@ -1,4 +1,5 @@
 import {
+  CalendarCheck,
   House,
   ListChecks,
   Settings,
@@ -24,6 +25,7 @@ export const PRIMARY_NAV: NavItem[] = [
     shortLabel: "目標と習慣",
     icon: Target,
   },
+  { href: "/stack", label: "積み上げ", shortLabel: "積み上げ", icon: CalendarCheck },
   {
     href: "/collection",
     label: "コレクション",
