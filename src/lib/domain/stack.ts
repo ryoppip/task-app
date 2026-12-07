@@ -4,23 +4,14 @@ import {
   endOfMonth,
   startOfMonth,
   startOfWeek,
+  toDateKey,
   type DateKey,
   type MonthKey,
 } from "@/lib/date/date-key";
-import type { Goal, Habit, HabitLog } from "./types";
+import { isScheduledWeekday } from "./schedule";
+import type { Habit, HabitLog } from "./types";
 
-/** 積み上げ(毎日の記録の見える化)のための計算 */
-
-type LogKey = Pick<HabitLog, "habitId" | "logDate">;
-
-/** 日ごとの達成数(同じ日に複数の習慣を達成すれば、その数) */
-export function countByDay(logs: LogKey[]): Map<DateKey, number> {
-  const counts = new Map<DateKey, number>();
-  for (const log of logs) {
-    counts.set(log.logDate, (counts.get(log.logDate) ?? 0) + 1);
-  }
-  return counts;
-}
+/** 積み上げ(習慣ごとのスタンプカード)のための計算 */
 
 /** 月のカレンダー。月曜始まりの週ごとに、月の外の日は null */
 export function monthGrid(month: MonthKey): (DateKey | null)[][] {
@@ -38,40 +29,44 @@ export function monthGrid(month: MonthKey): (DateKey | null)[][] {
   return weeks;
 }
 
-/** 年間表示。今週を最後の列にした、weeks 週分の月曜始まりの列 */
-export function yearGrid(today: DateKey, weeks = 53): DateKey[][] {
-  const firstWeek = addDays(startOfWeek(today), -7 * (weeks - 1));
-  return Array.from({ length: weeks }, (_, week) =>
-    eachDay(addDays(firstWeek, week * 7), addDays(firstWeek, week * 7 + 6)),
+/**
+ * スタンプの状態。
+ * done: できた / missed: やる日だったが、まだ / off: やらない日(曜日指定の休み・習慣を作る前)/ future: これから
+ */
+export type StampState = "done" | "missed" | "off" | "future";
+
+export interface Stamp {
+  date: DateKey;
+  state: StampState;
+}
+
+export interface HabitStampCard {
+  /** 月曜始まりの週ごと。月の外の日は null */
+  weeks: (Stamp | null)[][];
+  /** この月にできた日数 */
+  doneDays: number;
+}
+
+/** 1つの習慣の、その月のスタンプカード */
+export function habitStampCard(
+  habit: Pick<Habit, "id" | "frequency" | "createdAt">,
+  logs: Pick<HabitLog, "habitId" | "logDate">[],
+  month: MonthKey,
+  today: DateKey,
+): HabitStampCard {
+  const done = new Set(
+    logs.filter((log) => log.habitId === habit.id).map((log) => log.logDate),
   );
-}
-
-export interface DayDetail {
-  habitId: string;
-  habitName: string;
-  goalName: string | null;
-  xp: number;
-}
-
-/** その日に達成した習慣 */
-export function dayDetail(
-  date: DateKey,
-  logs: Pick<HabitLog, "habitId" | "logDate" | "xpAwarded">[],
-  habits: Pick<Habit, "id" | "name" | "goalId">[],
-  goals: Pick<Goal, "id" | "name" | "deletedAt">[],
-): DayDetail[] {
-  return logs
-    .filter((log) => log.logDate === date)
-    .map((log) => {
-      const habit = habits.find((item) => item.id === log.habitId);
-      const goal = goals.find(
-        (item) => item.id === habit?.goalId && item.deletedAt === null,
-      );
-      return {
-        habitId: log.habitId,
-        habitName: habit?.name ?? "削除した習慣",
-        goalName: goal?.name ?? null,
-        xp: log.xpAwarded,
-      };
-    });
+  const created = toDateKey(new Date(habit.createdAt));
+  const stateOf = (date: DateKey): StampState => {
+    if (done.has(date)) return "done";
+    if (date > today) return "future";
+    if (date < created || !isScheduledWeekday(habit, date)) return "off";
+    return "missed";
+  };
+  const weeks = monthGrid(month).map((week) =>
+    week.map((date) => (date === null ? null : { date, state: stateOf(date) })),
+  );
+  const doneDays = weeks.flat().filter((stamp) => stamp?.state === "done").length;
+  return { weeks, doneDays };
 }

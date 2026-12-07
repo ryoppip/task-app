@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "積み上げ" };
 export default function StackPage() {
   return (
     <>
-      <PageHeader title="積み上げ" description="毎日の記録が、どれだけ積み上がったかを見られます。" />
+      <PageHeader title="積み上げ" description="習慣ごとに、できた日に〇が溜まっていきます。" />
       <StackOverview />
     </>
   );
